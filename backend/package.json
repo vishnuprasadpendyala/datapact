@@ -1,0 +1,26 @@
+{
+  "name": "backend",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/server.ts",
+    "build": "tsc",
+    "test": "vitest run --exclude **/dist/**",
+    "generate:demo": "node scripts/generate-demo.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "12.4.1",
+    "dotenv": "17.2.3",
+    "ethers": "6.17.0",
+    "express": "5.1.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "7.6.13",
+    "@types/express": "5.0.3",
+    "@types/node": "22.15.30",
+    "@types/supertest": "6.0.3",
+    "supertest": "7.1.4",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

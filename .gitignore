@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.db
+coverage/
+artifacts/
+cache/
+blockchain/ignition/deployments/
+backend/storage/private/
+*.log
+
+# Local-only experimental inputs and Hardhat deployment parameters
+blockchain/parameters.json
