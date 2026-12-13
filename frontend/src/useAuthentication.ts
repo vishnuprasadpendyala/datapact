@@ -20,7 +20,7 @@ export function useAuthentication(){
     if(!gate.valid(epoch,token)){if(path==='login'&&result?.token)void logout(result.token).catch(()=>{});throw Error('Session changed');}
     return result as T;
   }
-  async function login(){
+  async function login(expectedRole:Session['role']){
     if(loginBusy.current||gate.current())return;loginBusy.current=true;setBusy(true);setMessage('');const epoch=gate.epoch();
     try{const p=new BrowserProvider(walletProvider());await p.send('eth_requestAccounts',[]);
       if(!gate.valid(epoch))throw Error('Wallet changed; authenticate again');
@@ -31,7 +31,23 @@ export function useAuthentication(){
       const signature=await signer.signMessage(challenge.message);
       if(!gate.valid(epoch))throw Error('Wallet changed; authenticate again');
       const result=await request<Session>('login',{nonce:challenge.nonce,signature},epoch);
-      if(!result||result.wallet!==getAddress(address)||!gate.install(epoch,result)){if(result?.token)void logout(result.token).catch(()=>{});throw Error('Session changed or invalid login response');}setSession(result);
+      if(!result||result.wallet!==getAddress(address)){
+        if(result?.token)void logout(result.token).catch(()=>{});
+        throw Error('Invalid login response');
+      }
+      if(result.role!==expectedRole){
+        const roleLabel=expectedRole==='sender'?'Sender':'Receiver';
+        const hint=`Wrong wallet. Select the DataPact ${roleLabel} account in MetaMask and authenticate again.`;
+        try{await logout(result.token);}catch{
+          throw Error(hint+' Server sign-out failed; the unused session may remain valid until expiry.');
+        }
+        throw Error(hint);
+      }
+      if(!gate.install(epoch,result)){
+        void logout(result.token).catch(()=>{});
+        throw Error('Session changed or invalid login response');
+      }
+      setSession(result);
     }catch(error){if(gate.valid(epoch))setMessage(String(error));else if(!gate.current())setMessage('Wallet or network changed; authenticate again.');}
     finally{loginBusy.current=false;setBusy(false);}
   }
