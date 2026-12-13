@@ -15,7 +15,19 @@ export function useAuthentication(){
     if(!gate.valid(epoch,token))throw Error('Session changed');
     const r=await fetch('/api/'+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
     if(r.status===401&&token&&gate.valid(epoch,token))clear();
-    if(!r.ok)throw Error('Request denied: '+r.status);
+    if (!r.ok) {
+      let message = `Request denied: ${r.status}`;
+
+      if (r.headers.get('content-type')?.includes('application/json')) {
+        const response = await r.json().catch(() => null);
+
+        if (typeof response?.error === 'string') {
+          message = response.error;
+        }
+      }
+
+      throw new Error(message);
+    }
     const result=r.status===204?null:await r.json();
     if(!gate.valid(epoch,token)){if(path==='login'&&result?.token)void logout(result.token).catch(()=>{});throw Error('Session changed');}
     return result as T;
