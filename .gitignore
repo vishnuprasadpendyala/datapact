@@ -14,3 +14,6 @@ backend/storage/private/
 
 # Local-only experimental inputs and Hardhat deployment parameters
 blockchain/parameters.json
+
+# Generated Hardhat contract types
+/blockchain/types/ethers-contracts/
