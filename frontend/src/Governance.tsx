@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { Api, Application, Dataset, Session, Run } from './types.js';
+import './dashboard.css';
 
 const fields = [
   'purpose',
@@ -108,7 +109,7 @@ export function ApplicationForm({ datasets, api, refresh, run }: {
   });
 
   return (
-    <section aria-busy={busy}>
+    <section className="dp-apply" aria-busy={busy}>
       <h2>Apply</h2>
       <p>
         Use synthetic purposes only. Do not enter names, emails or real personal
@@ -258,6 +259,56 @@ export function ReviewPanel({ application: a, api, refresh, run }: {
   );
 }
 
+const statuses = ['pending', 'approved', 'rejected', 'withdrawn'] as const;
+type StatusFilter = 'all' | Application['status'];
+const statusLabels: Record<StatusFilter, string> = {
+  all: 'All', pending: 'Pending', approved: 'Approved',
+  rejected: 'Rejected', withdrawn: 'Withdrawn',
+};
+const termLabels: Record<string, string> = {
+  id: 'Agreement ID', dataset: 'Dataset', version: 'Dataset version',
+  datasetHash: 'Dataset SHA-256', receiver: 'Receiver wallet',
+  chainId: 'Chain ID', contract: 'Registry address', expiry: 'Expiry (Unix seconds / UTC)',
+  purpose: 'Research purpose', conditions: 'Access conditions',
+};
+
+/** A readable view of the stored terms; the original fingerprinted string is untouched. */
+function AgreementTerms({ value }: { value?: string | null }) {
+  if (!value) return null;
+  let terms: Record<string, unknown> | null = null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      terms = parsed as Record<string, unknown>;
+    }
+  } catch { /* The exact stored value remains available for inspection. */ }
+
+  return (
+    <section className="dp-terms">
+      <h3>Agreement terms</h3>
+      {terms ? (
+        <dl className="dp-term-grid">
+          {Object.entries(terms).map(([key, entry]) => {
+            const date = key === 'expiry' && typeof entry === 'number'
+              ? new Date(entry * 1000) : null;
+            const display = typeof entry === 'string' ? entry : JSON.stringify(entry);
+            return (
+              <div key={key}>
+                <dt>{Object.hasOwn(termLabels, key) ? termLabels[key] : key}</dt>
+                <dd>{display}{date && Number.isFinite(date.getTime()) ? ` (${date.toISOString()})` : ''}</dd>
+              </div>
+            );
+          })}
+        </dl>
+      ) : <p role="alert">Terms could not be formatted. Inspect the exact stored terms below.</p>}
+      <details>
+        <summary>Exact stored terms (JSON)</summary>
+        <pre>{value}</pre>
+      </details>
+    </section>
+  );
+}
+
 export function ApplicationList({ applications, session, api, refresh, run, children }: {
   applications: Application[];
   session: Session;
@@ -266,26 +317,59 @@ export function ApplicationList({ applications, session, api, refresh, run, chil
   run: Run;
   children?: (a: Application) => ReactNode;
 }) {
+  const [filter, setFilter] = useState<StatusFilter>('all');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const filters: StatusFilter[] = ['all', ...statuses];
+  const visible = (a: Application) => filter === 'all' || a.status === filter;
+  const count = (status: StatusFilter) => status === 'all'
+    ? applications.length : applications.filter(a => a.status === status).length;
+
   return (
-    <>
-      {applications.map(a => (
-        <article key={a.id} style={{ border: '1px solid #aaa', padding: 12, margin: '12px 0', overflowWrap: 'anywhere' }}>
-          <p>{a.dataset} | {a.status} | {a.purpose} | {a.duration} day(s) from approval</p>
-          {session.role === 'sender' && (
-            <>
-              {a.assessment && (
-                <section>
-                  <h3>Recorded privacy assessment</h3>
-                  <AssessmentDetails value={a.assessment} />
-                </section>
+    <section className="dp-applications" aria-label="Access applications">
+      <div className="dp-filters" role="group" aria-label="Filter applications on this page">
+        {filters.map(status => (
+          <button key={status} type="button" aria-pressed={filter === status}
+            onClick={() => setFilter(status)}>
+            {statusLabels[status]} ({count(status)})
+          </button>
+        ))}
+      </div>
+      <p className="dp-muted">Filters and counts apply to the current page. Open an application to review its details.</p>
+      {!applications.some(visible) && <p>No matching applications on this page.</p>}
+      {applications.map(a => {
+        const expanded = expandedId === a.id;
+        return (
+          <article key={a.id} className="dp-card" hidden={!visible(a)}>
+            <button type="button" className="dp-card-heading" aria-expanded={expanded}
+              aria-controls={`details-${a.id}`}
+              onClick={() => setExpandedId(expanded ? null : a.id)}>
+              <span className="dp-card-description">
+                <strong className="dp-dataset">{a.dataset}</strong>
+                <span className="dp-purpose">{a.purpose}</span>
+                <span className="dp-muted">{a.duration} day(s) from approval | ID: {a.id.slice(0, 10)}…{a.id.slice(-6)}</span>
+              </span>
+              <span className={`dp-status dp-status-${a.status}`}>{statusLabels[a.status]}</span>
+              <span aria-hidden="true">{expanded ? '−' : '+'}</span>
+            </button>
+            {/* Keep children mounted while collapsed or filtered, preserving drafts and pending operations. */}
+            <div className="dp-card-body" id={`details-${a.id}`} hidden={!expanded}>
+              {session.role === 'sender' && (
+                <>
+                  {a.assessment && (
+                    <details className="dp-recorded">
+                      <summary>Recorded privacy assessment</summary>
+                      <AssessmentDetails value={a.assessment} />
+                    </details>
+                  )}
+                  <ReviewPanel application={a} api={api} refresh={refresh} run={run} />
+                </>
               )}
-              <ReviewPanel application={a} api={api} refresh={refresh} run={run} />
-            </>
-          )}
-          <p>{a.terms}</p>
-          {children?.(a)}
-        </article>
-      ))}
-    </>
+              <AgreementTerms value={a.terms} />
+              {children?.(a)}
+            </div>
+          </article>
+        );
+      })}
+    </section>
   );
 }

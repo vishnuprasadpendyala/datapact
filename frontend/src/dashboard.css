@@ -1,0 +1,36 @@
+/* Scoped dashboard presentation; no changes to permission logic. */
+.datapact-dashboard { color: #172033; line-height: 1.5; }
+.datapact-dashboard button, .datapact-dashboard input,
+.datapact-dashboard select, .datapact-dashboard textarea { font: inherit; }
+.datapact-dashboard button { padding: .4rem .7rem; border: 1px solid #aeb9ca; border-radius: 6px; background: #fff; color: #172033; cursor: pointer; margin: .15rem 0; }
+.datapact-dashboard button:disabled { opacity: .48; cursor: not-allowed; }
+.datapact-dashboard button:focus-visible, .datapact-dashboard summary:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.datapact-dashboard code { overflow-wrap: anywhere; }
+.dp-apply { border: 1px solid #d6deea; border-radius: 10px; padding: 1rem; margin-block: 1rem; }
+.dp-apply label { display: block; margin-block: .6rem; }
+.dp-apply input, .dp-apply select { max-width: 100%; padding: .35rem; }
+.dp-apply input:not([type=number]) { width: min(100%, 38rem); box-sizing: border-box; }
+.dp-filters { display: flex; flex-wrap: wrap; gap: .45rem; }
+.dp-filters button[aria-pressed=true] { background: #1d3657; color: #fff; border-color: #1d3657; }
+.dp-muted { color: #526175; font-size: .85rem; }
+.dp-card { border: 1px solid #d6deea; border-radius: 10px; margin-block: .7rem; overflow-wrap: anywhere; background: #fff; }
+.dp-card[hidden], .dp-card-body[hidden] { display: none; }
+.datapact-dashboard .dp-card-heading { display: flex; align-items: center; gap: .8rem; width: 100%; text-align: left; padding: 1rem; border: 0; margin: 0; border-radius: 10px; }
+.dp-card-heading:hover { background: #f3f6fa; }
+.dp-card-description { flex: 1; min-width: 0; display: grid; gap: .15rem; }
+.dp-dataset { text-transform: capitalize; font-size: 1.05rem; }
+.dp-purpose { color: #34445a; font-size: .94rem; }
+.dp-status { font-weight: 600; font-size: .83rem; border-radius: 999px; padding: .25rem .65rem; background: #edf1f6; color: #3c485b; }
+.dp-status-pending { background: #fff1d2; color: #794400; }
+.dp-status-approved { background: #e2f5e9; color: #14532d; }
+.dp-status-rejected { background: #fce8e7; color: #8d2922; }
+.dp-card-body { padding: 1rem; border-top: 1px solid #d6deea; }
+.dp-card-body textarea { display: block; box-sizing: border-box; width: min(100%, 44rem); min-height: 4rem; margin: .3rem 0 .75rem; padding: .5rem; border: 1px solid #aeb9ca; border-radius: 6px; }
+.dp-card-body summary { cursor: pointer; font-weight: 600; }
+.dp-recorded, .dp-terms { background: #f5f7fb; border: 1px solid #d6deea; border-radius: 8px; padding: .8rem; margin-block: .8rem; }
+.dp-term-grid { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.dp-term-grid dt { font-weight: 600; font-size: .85rem; color: #526175; }
+.dp-term-grid dd { margin: .2rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dp-terms pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; }
+.dp-card-body dd { margin-inline-start: 0; }
+@media (max-width: 520px) { .datapact-dashboard .dp-card-heading { flex-wrap: wrap; } .dp-card-description { flex-basis: 100%; } }
