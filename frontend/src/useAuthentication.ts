@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {BrowserProvider,getAddress,type Eip1193Provider} from 'ethers';
+import {BrowserProvider,getAddress,isError,type Eip1193Provider} from 'ethers';
 import type {Api,Session} from './types.js';
 import {createSessionGate} from './session.js';
 type WalletProvider=Eip1193Provider&{on?:(event:string,handler:()=>void)=>void;removeListener?:(event:string,handler:()=>void)=>void};
@@ -60,7 +60,23 @@ export function useAuthentication(){
         throw Error('Session changed or invalid login response');
       }
       setSession(result);
-    }catch(error){if(gate.valid(epoch))setMessage(String(error));else if(!gate.current())setMessage('Wallet or network changed; authenticate again.');}
+    } catch (error) {
+      if (gate.valid(epoch)) {
+        if (isError(error, 'ACTION_REJECTED')) {
+          setMessage(
+            'Authentication cancelled. You declined the request in MetaMask. Please try again.'
+          );
+        } else {
+          setMessage(
+            error instanceof Error
+              ? error.message
+              : 'Authentication failed. Please try again.'
+          );
+        }
+      } else if (!gate.current()) {
+        setMessage('Wallet or network changed; authenticate again.');
+      }
+    }
     finally{loginBusy.current=false;setBusy(false);}
   }
   function apiFor(s:Session):Api {const epoch=gate.epoch();return <T,>(path:string,body?:unknown)=>request<T>(path,body,epoch,s.token);}
