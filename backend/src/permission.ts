@@ -3,19 +3,10 @@ import type { Roles } from './config.js';
 import type { Store } from './storage.js';
 import type { AgreementState, ChainReader } from './blockchain.js';
 import { hash } from './core.js';
-
-export type Binding = {
-  id: string;
-  datasetHash: string;
-  termsHash: string;
-  expiry: number;
-  receiver: string;
-  chainId: number;
-  contract: string;
-};
+import { buildAgreementCommitment, type Binding } from './agreement-commitment.js';
+export type { Binding } from './agreement-commitment.js';
 
 const fingerprint = /^0x[0-9a-f]{64}$/;
-const conditions = 'Read-only research access; no redistribution; future access may be withdrawn.';
 const denied = (): never => { throw Error('Permission denied'); };
 
 /** Prepare fresh blockchain evidence; authorise synchronously immediately before release. */
@@ -38,28 +29,10 @@ export function createPermissionService(
     const binding = JSON.parse(original.binding) as Binding | null;
     if (!binding || !Number.isSafeInteger(binding.expiry) || binding.expiry <= now()) return denied();
 
-    // Reconstruct the canonical terms and binding in the same order used by PBI-03.
-    const terms = JSON.stringify({
-      id,
-      dataset: original.dataset,
-      version: registered.version,
-      datasetHash: registered.digest,
-      receiver: roles.receiver,
-      chainId: roles.chainId,
-      contract: roles.contract,
-      expiry: binding.expiry,
-      purpose: original.purpose,
-      conditions,
-    });
-    const expected: Binding = {
-      id,
-      datasetHash: registered.digest,
-      termsHash: hash(terms),
-      expiry: binding.expiry,
-      receiver: roles.receiver,
-      chainId: roles.chainId,
-      contract: roles.contract,
-    };
+    // Reconstruct the exact terms using the same canonical format as approval.
+    const { terms, binding: expected } = buildAgreementCommitment(
+      original, registered, roles, binding.expiry,
+    );
     if (original.terms !== terms || original.binding !== JSON.stringify(expected)) return denied();
 
     const controller = new AbortController();
