@@ -34,3 +34,5 @@
 .dp-terms pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; }
 .dp-card-body dd { margin-inline-start: 0; }
 @media (max-width: 520px) { .datapact-dashboard .dp-card-heading { flex-wrap: wrap; } .dp-card-description { flex-basis: 100%; } }
+
+.datapact-dashboard [role="status"], .datapact-dashboard [role="alert"] { overflow-wrap: anywhere; }
