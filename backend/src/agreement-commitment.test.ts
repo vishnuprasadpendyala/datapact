@@ -1,0 +1,13 @@
+import { expect, test } from 'vitest';
+import { buildAgreementCommitment } from './agreement-commitment.js';
+
+test('preserves the original exact terms and binding serialization', () => {
+  const result = buildAgreementCommitment(
+    { id: '0x' + '11'.repeat(32), dataset: 'energy', purpose: 'Synthetic research' },
+    { version: '1', digest: '0x' + '22'.repeat(32) },
+    { receiver: '0x' + '33'.repeat(20), chainId: 31337, contract: '0x' + '44'.repeat(20) },
+    1700086400,
+  );
+  expect(result.terms).toBe('{"id":"0x1111111111111111111111111111111111111111111111111111111111111111","dataset":"energy","version":"1","datasetHash":"0x2222222222222222222222222222222222222222222222222222222222222222","receiver":"0x3333333333333333333333333333333333333333","chainId":31337,"contract":"0x4444444444444444444444444444444444444444","expiry":1700086400,"purpose":"Synthetic research","conditions":"Read-only research access; no redistribution; future access may be withdrawn."}');
+  expect(JSON.stringify(result.binding)).toBe('{"id":"0x1111111111111111111111111111111111111111111111111111111111111111","datasetHash":"0x2222222222222222222222222222222222222222222222222222222222222222","termsHash":"0x9ab3d10dbb94865fe3a904d270e2fd6ba5ed0610ae6f420441589add6d941dde","expiry":1700086400,"receiver":"0x3333333333333333333333333333333333333333","chainId":31337,"contract":"0x4444444444444444444444444444444444444444"}');
+});

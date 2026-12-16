@@ -4,10 +4,11 @@
   "scripts": {
     "test": "hardhat test",
     "node": "hardhat node",
-    "deploy": "hardhat ignition deploy ignition/modules/DataPact.ts --network localhost"
+    "deploy": "hardhat ignition deploy ignition/modules/AgreementRegistry.ts --network localhost"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox-mocha-ethers": "3.0.0",
+    "@types/mocha": "^10.0.10",
     "@types/node": "22.15.30",
     "ethers": "6.17.0",
     "hardhat": "3.18.0",
