@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 /// @title DataPact Agreement Registry
 /// @notice Records agreement fingerprints and lifecycle decisions, not dataset contents.
 /// @dev On-chain state alone does not establish effective backend permission.
+/// Wallet addresses and fingerprints are public and may be linkable to off-chain information.
 contract AgreementRegistry {
     struct Agreement {
         address receiver;
@@ -37,6 +38,9 @@ contract AgreementRegistry {
     event AgreementAccepted(bytes32 indexed agreementId, address indexed receiver);
     event AgreementRevoked(bytes32 indexed agreementId, address indexed sender);
 
+    /// @notice Configures the two fixed institutional wallet roles.
+    /// @param sender_ Address authorised to create and revoke agreements.
+    /// @param receiver_ Address authorised to accept agreements.
     constructor(address sender_, address receiver_) {
         if (sender_ == address(0) || receiver_ == address(0) || sender_ == receiver_) {
             revert InvalidWallets();
@@ -51,6 +55,12 @@ contract AgreementRegistry {
     }
 
     /// @notice Creates an agreement for the designated receiver using precomputed SHA-256 fingerprints.
+    /// @dev Institutional approval and dataset integrity are verified by the backend, not this function.
+    /// @param agreementId Unique non-zero agreement identifier.
+    /// @param receiver_ Designated receiver address.
+    /// @param datasetHash Non-zero SHA-256 fingerprint of the agreed dataset bytes.
+    /// @param termsHash Non-zero SHA-256 fingerprint of the exact off-chain terms.
+    /// @param expiry Absolute expiry timestamp in Unix seconds.
     function createAgreement(
         bytes32 agreementId,
         address receiver_,
@@ -81,6 +91,9 @@ contract AgreementRegistry {
     }
 
     /// @notice Accepts the recorded terms before expiry, using the designated receiver wallet.
+    /// @dev Records a wallet action; does not prove that the receiver read or understood the terms.
+    /// @param agreementId Identifier of the existing agreement.
+    /// @param termsHash Expected fingerprint of the recorded terms.
     function acceptAgreement(bytes32 agreementId, bytes32 termsHash) external {
         Agreement storage agreement = agreements[agreementId];
         if (agreement.receiver == address(0)) revert AgreementNotFound();
@@ -96,6 +109,7 @@ contract AgreementRegistry {
 
     /// @notice Irreversibly revokes a recorded agreement, including one not yet accepted.
     /// @dev Does not delete historical records or previously released data.
+    /// @param agreementId Identifier of the agreement to revoke.
     function revokeAgreement(bytes32 agreementId) external onlySender {
         Agreement storage agreement = agreements[agreementId];
         if (agreement.receiver == address(0)) revert AgreementNotFound();
@@ -106,6 +120,8 @@ contract AgreementRegistry {
     }
 
     /// @notice Returns recorded agreement details; reverts for an unknown identifier.
+    /// @param agreementId Identifier of the agreement to retrieve.
+    /// @return The stored agreement record, including lifecycle flags.
     function getAgreement(bytes32 agreementId) external view returns (Agreement memory) {
         Agreement memory agreement = agreements[agreementId];
         if (agreement.receiver == address(0)) revert AgreementNotFound();
@@ -113,6 +129,8 @@ contract AgreementRegistry {
     }
 
     /// @notice Reports only the on-chain conditions for access, not effective backend permission.
+    /// @param agreementId Identifier of the agreement to evaluate.
+    /// @return True only for an existing, accepted, unrevoked agreement before expiry.
     function isAccessActive(bytes32 agreementId) external view returns (bool) {
         Agreement storage agreement = agreements[agreementId];
         return agreement.receiver != address(0) && agreement.accepted &&

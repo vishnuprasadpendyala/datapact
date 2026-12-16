@@ -4,7 +4,12 @@ import type { createPermissionService } from './permission.js';
 export type Permission = ReturnType<typeof createPermissionService>;
 export type SessionValid = (req: Request, wallet: string) => boolean;
 
-/** Exposes a permission decision only; no dataset contents are returned in PBI-04. */
+/**
+ * Exposes a point-in-time permission decision, not a dataset release or reusable grant.
+ * @param app - Authenticated Express application.
+ * @param prepare - Request-specific permission preparation function.
+ * @param valid - Current session validation callback.
+ */
 export function installPermissionRoute(app: Express, prepare: Permission, valid: SessionValid) {
   app.get('/api/permission/:id', async (req, res) => {
     const wallet = res.locals.wallet as string;

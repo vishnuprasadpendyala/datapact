@@ -22,9 +22,10 @@ const registry = new Interface([
   'error AgreementAlreadyExists()', 'error InvalidAgreementState()', 'error TermsMismatch()',
 ]);
 
+// Reconstruct the commitment independently before requesting a wallet signature.
 function approvedBinding(a: Application, d: Dataset, config: Deployment): Binding {
   if (!a.binding || !a.terms || !fingerprint.test(a.id) || !fingerprint.test(d.digest) ||
-      a.receiver !== config.receiver || a.dataset !== d.id || !['approved', 'withdrawn'].includes(a.status)) {
+    a.receiver !== config.receiver || a.dataset !== d.id || !['approved', 'withdrawn'].includes(a.status)) {
     throw Error('A matching institutional approval is required.');
   }
   const b = JSON.parse(a.binding) as Binding;
@@ -49,7 +50,11 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : 'Operation failed.';
 }
 
-/** Wallet transactions are explicit user actions. Only the backend decides effective access. */
+/**
+ * Displays agreement evidence and submits explicit, role-specific wallet transactions.
+ * @remarks The displayed blockchain snapshot guides UI actions but is not an
+ * authorisation decision. Only the backend decides effective repository access.
+ */
 export function AgreementPanel({ application, session, api, assertSession, refresh }: {
   application: Application;
   session: Session;
@@ -87,8 +92,8 @@ export function AgreementPanel({ application, session, api, assertSession, refre
       api<Deployment>('config'), api<Application>(`applications/${id}`), api<Dataset[]>('datasets'),
     ]);
     if (![31337, 11155111].includes(config.chainId) || !fingerprint.test(config.codeHash) ||
-        getAddress(config.contract) === ZeroAddress || config.sender === config.receiver ||
-        session.wallet !== config[session.role]) throw Error('Invalid deployment configuration.');
+      getAddress(config.contract) === ZeroAddress || config.sender === config.receiver ||
+      session.wallet !== config[session.role]) throw Error('Invalid deployment configuration.');
     if (a.id !== id || a.binding !== application.binding || a.terms !== application.terms || a.status !== application.status) {
       throw Error('The application changed. Refresh the dashboard before continuing.');
     }
@@ -202,9 +207,9 @@ export function AgreementPanel({ application, session, api, assertSession, refre
       {snapshot && session.role === 'receiver' &&
         application.status === 'approved' && snapshot.exists && snapshot.matches &&
         !snapshot.expired && !snapshot.revoked && !snapshot.accepted && <>
-        <label style={{ display: 'block', margin: '8px 0' }}><input type="checkbox" checked={consent} disabled={busy || !snapshot.exists || !snapshot.matches || snapshot.expired || snapshot.revoked || snapshot.accepted || application.status !== 'approved'} onChange={e => setConsent(e.target.checked)} /> I have reviewed and accept the exact agreement terms.</label>
-        <button disabled={busy || !permittedAction('accept', application, snapshot)} onClick={() => void transact('accept')}>Accept agreement</button>{' '}
-      </>}
+          <label style={{ display: 'block', margin: '8px 0' }}><input type="checkbox" checked={consent} disabled={busy || !snapshot.exists || !snapshot.matches || snapshot.expired || snapshot.revoked || snapshot.accepted || application.status !== 'approved'} onChange={e => setConsent(e.target.checked)} /> I have reviewed and accept the exact agreement terms.</label>
+          <button disabled={busy || !permittedAction('accept', application, snapshot)} onClick={() => void transact('accept')}>Accept agreement</button>{' '}
+        </>}
       {session.role === 'receiver' && <button disabled={busy} onClick={() => void checkPermission()}>Check effective permission</button>}
       {txHash && <p>Transaction: <code>{txHash}</code></p>}
       {notice && <p role="status">{notice}</p>}

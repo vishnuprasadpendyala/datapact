@@ -20,7 +20,11 @@ type Options = {
   codeHash?: string;
 };
 
-/** PBI-04: application factory with explicit resource ownership. */
+/**
+ * Creates the Express application and owns its repository, sessions and RPC reader.
+ * @param options - Optional configuration and isolated test dependencies.
+ * @returns Express application and an idempotent cleanup operation.
+ */
 export function createApp(options: Options = {}) {
   // Retain PBI-03's unconfigured-registry 409 behaviour. Permission fails closed.
   const roles = readRoles(3, options.roles);

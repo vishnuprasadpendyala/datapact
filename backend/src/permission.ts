@@ -9,7 +9,16 @@ export type { Binding } from './agreement-commitment.js';
 const fingerprint = /^0x[0-9a-f]{64}$/;
 const denied = (): never => { throw Error('Permission denied'); };
 
-/** Prepare fresh blockchain evidence; authorise synchronously immediately before release. */
+/**
+ * Prepares request-specific blockchain evidence and a single-use authorisation check.
+ * @param store - Institutional repository, including approval and dataset bytes.
+ * @param roles - Configured receiver and intended registry deployment.
+ * @param chain - Blockchain reader; its RPC provider remains a trust boundary.
+ * @param now - Clock returning Unix seconds.
+ * @param deadlineMs - Maximum wait for blockchain verification, in milliseconds.
+ * @returns A preparation function whose result performs the final synchronous check.
+ * @remarks The decision is point-in-time evidence, not a guarantee of future access.
+ */
 export function createPermissionService(
   store: Store,
   roles: Roles,
@@ -21,8 +30,8 @@ export function createPermissionService(
     if (wallet !== roles.receiver || roles.contract === ZeroAddress || !fingerprint.test(id)) return denied();
     const original = store.application(id);
     if (!original || original.status !== 'approved' || original.receiver !== roles.receiver ||
-        !original.terms || !original.binding || !Number.isInteger(original.duration) ||
-        original.duration < 1 || original.duration > 30) return denied();
+      !original.terms || !original.binding || !Number.isInteger(original.duration) ||
+      original.duration < 1 || original.duration > 30) return denied();
     const registered = store.dataset(original.dataset);
     if (!registered || !fingerprint.test(registered.digest)) return denied();
 
@@ -63,20 +72,20 @@ export function createPermissionService(
       const fresh = store.application(id);
       const d = store.dataset(original.dataset);
       if (!fresh || fresh.status !== 'approved' || fresh.receiver !== wallet ||
-          fresh.dataset !== original.dataset || fresh.purpose !== original.purpose ||
-          fresh.duration !== original.duration || fresh.binding !== original.binding ||
-          fresh.terms !== original.terms || !d || d.version !== registered.version ||
-          d.digest !== expected.datasetHash || (requestedDataset !== undefined && requestedDataset !== d.id)) {
+        fresh.dataset !== original.dataset || fresh.purpose !== original.purpose ||
+        fresh.duration !== original.duration || fresh.binding !== original.binding ||
+        fresh.terms !== original.terms || !d || d.version !== registered.version ||
+        d.digest !== expected.datasetHash || (requestedDataset !== undefined && requestedDataset !== d.id)) {
         return denied();
       }
       if (state.receiver !== wallet || state.datasetHash !== expected.datasetHash ||
-          state.termsHash !== expected.termsHash || state.expiry !== BigInt(expected.expiry) ||
-          state.accepted !== true || state.revoked !== false ||
-          typeof state.blockTimestamp !== 'bigint' || state.blockTimestamp >= state.expiry) return denied();
+        state.termsHash !== expected.termsHash || state.expiry !== BigInt(expected.expiry) ||
+        state.accepted !== true || state.revoked !== false ||
+        typeof state.blockTimestamp !== 'bigint' || state.blockTimestamp >= state.expiry) return denied();
       const bytes = store.bytes(d.id);
       if (hash(bytes) !== expected.datasetHash || now() >= expected.expiry || !sessionValid()) return denied();
 
-      // PBI-05 must release only these verified bytes, synchronously, without another await.
+      // The protected viewer must use these exact verified bytes without another await.
       return { d, bytes, b: expected };
     };
   };

@@ -55,7 +55,7 @@ describe('PBI-04 effective permission', () => {
     };
     time = initialTime;
     reads = 0;
-    chain = { async readAgreement() { reads++; return { ...state }; }, close() {} };
+    chain = { async readAgreement() { reads++; return { ...state }; }, close() { } };
     prepare = createPermissionService(store, roles, chain, () => time, 100);
   });
 
@@ -131,7 +131,7 @@ describe('PBI-04 effective permission', () => {
   test('fails closed on RPC errors and deadline expiry', async () => {
     chain.readAgreement = async () => { throw Error('RPC unavailable'); };
     await expect(prepare(id, receiver.address)).rejects.toThrow();
-    chain.readAgreement = async () => new Promise<AgreementState>(() => {});
+    chain.readAgreement = async () => new Promise<AgreementState>(() => { });
     await expect(prepare(id, receiver.address)).rejects.toThrow('RPC deadline exceeded');
   });
 

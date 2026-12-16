@@ -30,14 +30,22 @@ function blockHeader(value: unknown) {
   if (!value || typeof value !== 'object') throw Error('Invalid block');
   const { number, hash: blockHash, timestamp } = value as Record<string, unknown>;
   if (typeof number !== 'string' || !quantity.test(number) ||
-      typeof blockHash !== 'string' || !fingerprint.test(blockHash) ||
-      typeof timestamp !== 'string' || !quantity.test(timestamp)) {
+    typeof blockHash !== 'string' || !fingerprint.test(blockHash) ||
+    typeof timestamp !== 'string' || !quantity.test(timestamp)) {
     throw Error('Invalid block');
   }
   return { number, hash: blockHash, timestamp: BigInt(timestamp) };
 }
 
-/** Read a pinned deployment at one block. The configured RPC remains a trust boundary. */
+/**
+ * Reads the intended registry at one selected block and rechecks its block header.
+ * @param roles - Expected sender, receiver, chain ID and registry address.
+ * @param url - Configured JSON-RPC endpoint (may contain credentials; do not log it).
+ * @param codeHash - SHA-256 of the lower-case hexadecimal bytecode string, including 0x.
+ * @returns Blockchain reader and shutdown operation.
+ * @remarks The configured RPC remains trusted for the reported chain state. A
+ * consistent block header does not prove freshness, finality or provider honesty.
+ */
 export function createChainReader(roles: Roles, url: string, codeHash: string): ChainReader {
   const shutdown = new AbortController();
   let sequence = 0;
@@ -45,7 +53,7 @@ export function createChainReader(roles: Roles, url: string, codeHash: string): 
   return {
     async readAgreement(id, signal) {
       if (!/^https?:\/\//i.test(url) || !fingerprint.test(codeHash) ||
-          roles.contract === ZeroAddress || !fingerprint.test(id)) {
+        roles.contract === ZeroAddress || !fingerprint.test(id)) {
         throw Error('Invalid deployment configuration');
       }
       const combined = AbortSignal.any([signal, shutdown.signal]);
@@ -75,7 +83,7 @@ export function createChainReader(roles: Roles, url: string, codeHash: string): 
       const code = await rpc('eth_getCode', [roles.contract, block.number]);
       // SHA-256 of the lower-case RPC bytecode string, including the 0x prefix.
       if (typeof code !== 'string' || !/^0x(?:[0-9a-f]{2})+$/i.test(code) ||
-          hash(code.toLowerCase()) !== codeHash.toLowerCase()) {
+        hash(code.toLowerCase()) !== codeHash.toLowerCase()) {
         throw Error('Wrong deployment');
       }
       const call = async (name: string, args: unknown[] = []) => {
@@ -87,13 +95,13 @@ export function createChainReader(roles: Roles, url: string, codeHash: string): 
         return registry.decodeFunctionResult(name, result);
       };
       if (getAddress((await call('sender'))[0]) !== roles.sender ||
-          getAddress((await call('receiver'))[0]) !== roles.receiver) {
+        getAddress((await call('receiver'))[0]) !== roles.receiver) {
         throw Error('Wrong deployment roles');
       }
       const agreement = (await call('getAgreement', [id]))[0];
       const confirmed = blockHeader(await rpc('eth_getBlockByNumber', [block.number, false]));
       if (confirmed.number !== block.number || confirmed.hash !== block.hash ||
-          confirmed.timestamp !== block.timestamp) {
+        confirmed.timestamp !== block.timestamp) {
         throw Error('Block changed during verification');
       }
       return {
