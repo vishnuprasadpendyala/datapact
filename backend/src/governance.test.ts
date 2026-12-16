@@ -161,7 +161,7 @@ describe('PBI-03 access governance', () => {
     expect(withdrawn).toMatchObject({ status: 'withdrawn', assessment: approved.assessment, terms: approved.terms, binding: approved.binding });
     await review(id, 'approved').expect(409);
     const reviews = (await history(id).expect(200)).body;
-    expect(reviews.map((r: {decision: string}) => r.decision)).toEqual(['withdrawn', 'approved']);
+    expect(reviews.map((r: { decision: string }) => r.decision)).toEqual(['withdrawn', 'approved']);
     expect(JSON.parse(reviews[0].assessment)).toEqual({ rationale: 'Synthetic project ended.' });
     expect(JSON.parse(reviews[1].assessment)).toEqual(assessment);
   });
