@@ -1,0 +1,25 @@
+{
+  "name": "datapact",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend",
+    "blockchain"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w backend",
+    "dev:web": "npm run dev -w frontend",
+    "test": "npm run test -w backend",
+    "build": "npm run build -w frontend && npm run build -w backend"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.4.1": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true
+  },
+  "overrides": {
+    "ethers": {
+      "ws": "8.23.2"
+    }
+  }
+}
