@@ -183,8 +183,13 @@ export function ReviewPanel({ application: a, api, refresh, run }: {
     ? ['rationale']
     : fields;
 
+  const validAssessment = requiredFields.every(field => {
+    const value = assessment[field] || '';
+    return value.trim().length > 0 && value.length <= 400;
+  });
+
   const review = (decision: Decision) => run(async () => {
-    if (busy) return;
+    if (busy || !validAssessment || !decisions.includes(decision)) return;
     setBusy(true);
     setError('');
     let saved = false;
@@ -245,7 +250,7 @@ export function ReviewPanel({ application: a, api, refresh, run }: {
           {decisions.map(decision => (
             <button
               key={decision}
-              disabled={busy}
+              disabled={busy || !validAssessment}
               onClick={review(decision)}
               style={{ marginRight: 8 }}
             >
