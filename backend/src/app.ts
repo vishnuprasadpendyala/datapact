@@ -6,6 +6,7 @@ import { installAuthentication } from './authentication.js';
 import { installGovernance } from './governance.js';
 import { createChainReader, type ChainReader } from './blockchain.js';
 import { createPermissionService } from './permission.js';
+import { installDatasetViewer } from './dataset-viewer.js';
 import { installPermissionRoute } from './access-routes.js';
 
 type Options = {
@@ -36,7 +37,7 @@ export function createApp(options: Options = {}) {
       return openStore(
         options.storageDir ?? (process.env.STORAGE_DIR || 'storage/private'),
         options.fixtureDir ?? (process.env.FIXTURE_DIR || 'fixtures'),
-        4,
+        5,
       );
     } catch (error) {
       chain.close();
@@ -66,6 +67,7 @@ export function createApp(options: Options = {}) {
   installGovernance(app, store, roles, now);
   const prepare = createPermissionService(store, roles, chain, now, options.deadlineMs);
   installPermissionRoute(app, prepare, authentication.sessionValid);
+  installDatasetViewer(app, store, prepare, authentication.sessionValid, now);
   app.use((_req, res) => res.sendStatus(404));
   app.use((_err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => res.sendStatus(400));
   let closed = false;

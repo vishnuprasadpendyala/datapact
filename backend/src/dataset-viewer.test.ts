@@ -1,0 +1,108 @@
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { Wallet } from 'ethers';
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import request from 'supertest';
+import { createApp } from './app.js';
+import { openStore, type Store } from './storage.js';
+import { buildAgreementCommitment } from './agreement-commitment.js';
+import { hash } from './core.js';
+import type { AgreementState } from './blockchain.js';
+
+const sender = Wallet.createRandom();
+const receiver = Wallet.createRandom();
+const roles = { sender: sender.address, receiver: receiver.address, chainId: 31337,
+  contract: '0x0000000000000000000000000000000000000001' };
+const id = hash('viewer test');
+const start = 1700000000;
+const expiry = start + 300;
+const url = `/api/datasets/energy/agreements/${id}/rows`;
+
+describe('PBI-05 protected pages (synthetic data, simulated chain)', () => {
+  let dir: string, store: Store, instance: ReturnType<typeof createApp>;
+  let state: AgreementState, now: number, reads: number, failRpc: boolean;
+  let auth: string, senderAuth: string;
+  beforeEach(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'datapact-viewer-'));
+    const fixtures = join(dir, 'fixtures');
+    mkdirSync(fixtures);
+    for (const [i, name] of ['energy', 'climate', 'mobility'].entries()) {
+      const rows = Array.from({ length: 45 }, (_, j) => `synthetic-${String(j+1).padStart(2,'0')},${i*100+j}`);
+      writeFileSync(join(fixtures, name+'.csv'), 'sample,value\n'+rows.join('\n')+'\n');
+    }
+    const storageDir = join(dir, 'private');
+    store = openStore(storageDir, fixtures, 5);
+    const d = store.register('energy');
+    store.register('mobility');
+    const purpose = 'Synthetic research';
+    const { terms, binding } = buildAgreementCommitment({ id, dataset: 'energy', purpose }, d, roles, expiry);
+    store.db.prepare('INSERT INTO applications VALUES(?,?,?,?,?,?,?,?,?)').run(id, d.id, roles.receiver, purpose, 1, 'approved', '{}', terms, JSON.stringify(binding));
+    state = { receiver: roles.receiver, datasetHash: d.digest, termsHash: binding.termsHash,
+      expiry: BigInt(expiry), accepted: true, revoked: false, blockTimestamp: BigInt(start) };
+    now = start; reads = 0; failRpc = false;
+    instance = createApp({ storageDir, fixtureDir: fixtures, roles, now: () => now,
+      chain: { async readAgreement() { reads++; if (failRpc) throw Error('RPC unavailable'); return {...state}; }, close() {} } });
+    const api = request(instance.app);
+    async function login(wallet: typeof receiver) {
+      const challenge = await api.post('/api/challenge').send({wallet: wallet.address}).expect(200);
+      const response = await api.post('/api/login').send({nonce: challenge.body.nonce, signature: await wallet.signMessage(challenge.body.message)}).expect(200);
+      return 'Bearer '+response.body.token;
+    }
+    auth = await login(receiver); senderAuth = await login(sender);
+  });
+  afterEach(() => { instance?.close(); store?.close(); if (dir) rmSync(dir,{recursive:true,force:true}); });
+  const logs = () => store.db.prepare('SELECT * FROM releases ORDER BY offset').all();
+  test('bounds each page, repeats RPC and records release metadata only', async () => {
+    const api = request(instance.app);
+    for (const [offset, count, next] of [[0,20,20],[20,20,40],[40,5,null]]) {
+      const r = await api.get(url+'?offset='+offset).set('Authorization',auth).expect(200);
+      expect(r.headers['cache-control']).toBe('no-store');
+      expect(r.body.rows).toHaveLength(count as number);
+      expect(r.body.rows[0]).toEqual([`synthetic-${String(Number(offset)+1).padStart(2,'0')}`,String(offset)]);
+      expect(r.body.nextOffset).toBe(next);
+    }
+    expect(reads).toBe(3);
+    expect(logs()).toHaveLength(3);
+    expect(logs()[0]).toMatchObject({agreement:id,dataset:'energy',version:'1',receiver:roles.receiver,offset:0,row_count:20,released_at:start});
+  });
+  test('direct requests cannot bypass authentication, role or dataset binding', async () => {
+    const api = request(instance.app);
+    await api.get(url).expect(401);
+    await api.get(url).set('Authorization',senderAuth).expect(403);
+    for (const path of [url.replace('energy','mobility'),url.replace('energy','missing'),url.replace(id,hash('missing'))]) {
+      await api.get(path).set('Authorization',auth).expect(403);
+    }
+    await api.get('/api/datasets/energy/download').set('Authorization',auth).expect(404);
+    expect(logs()).toHaveLength(0);
+  });
+  test('rejects invalid pagination and refuses expired, revoked or withdrawn access', async () => {
+    const api = request(instance.app);
+    for (const query of ['offset=-1','offset=1.5','offset=0&offset=1','offset=999999','limit=999']) {
+      await api.get(url+'?'+query).set('Authorization',auth).expect(400);
+    }
+    const first = await api.get(url).set('Authorization',auth).expect(200);
+    const retained = JSON.stringify(first.body.rows);
+    state.revoked = true;
+    await api.get(url).set('Authorization',auth).expect(403);
+    state.revoked = false; now = expiry;
+    await api.get(url).set('Authorization',auth).expect(403);
+    now = start;
+    store.db.prepare("UPDATE applications SET status='withdrawn' WHERE id=?").run(id);
+    await api.get(url).set('Authorization',auth).expect(403);
+    expect(JSON.stringify(first.body.rows)).toBe(retained);
+    expect(logs()).toHaveLength(1);
+  });
+  test('fails closed on unavailable RPC, changed bytes or failed audit insert', async () => {
+    const api = request(instance.app);
+    failRpc = true;
+    await api.get(url).set('Authorization',auth).expect(403);
+    failRpc = false;
+    store.db.exec("CREATE TRIGGER reject_release BEFORE INSERT ON releases BEGIN SELECT RAISE(ABORT,'test failure'); END");
+    await api.get(url).set('Authorization',auth).expect(403);
+    store.db.exec('DROP TRIGGER reject_release');
+    writeFileSync(join(dir,'private','energy.csv'),'sample,value\nsynthetic-01,999\n');
+    await api.get(url).set('Authorization',auth).expect(403);
+    expect(logs()).toHaveLength(0);
+  });
+});
