@@ -23,10 +23,17 @@ export function DatasetViewer({ application, api }: { application: Application; 
     setBusy(false);
   };
   useEffect(() => {
-    const timer = setTimeout(() => {
-      clear();
-      setMessage('Agreement expiry reached; future requests require a valid agreement.');
-    }, Math.min(2147483647, Math.max(0, expiry * 1000 - Date.now())));
+    let timer: ReturnType<typeof setTimeout>;
+    const check = () => {
+      const remaining = expiry * 1000 - Date.now();
+      if (remaining <= 0) {
+        clear();
+        setMessage('Agreement expiry reached; future requests require a valid agreement.');
+      } else {
+        timer = setTimeout(check, Math.min(2147483647, remaining));
+      }
+    };
+    timer = setTimeout(check, 0);
     return () => { clearTimeout(timer); sequence.current++; };
   }, [expiry]);
 

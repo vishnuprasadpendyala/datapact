@@ -93,6 +93,23 @@ describe('PBI-05 protected pages (synthetic data, simulated chain)', () => {
     expect(JSON.stringify(first.body.rows)).toBe(retained);
     expect(logs()).toHaveLength(1);
   });
+  test('denies pending acceptance, missing or tampered approval bindings and replaced sessions', async () => {
+    const api = request(instance.app);
+    state.accepted = false;
+    await api.get(url).set('Authorization',auth).expect(403);
+    state.accepted = true;
+    const application = store.application(id)!;
+    store.db.prepare('UPDATE applications SET binding=NULL WHERE id=?').run(id);
+    await api.get(url).set('Authorization',auth).expect(403);
+    store.db.prepare('UPDATE applications SET binding=? WHERE id=?').run('{}',id);
+    await api.get(url).set('Authorization',auth).expect(403);
+    store.db.prepare('UPDATE applications SET binding=?,terms=? WHERE id=?').run(application.binding,application.terms+' ',id);
+    await api.get(url).set('Authorization',auth).expect(403);
+    store.db.prepare('UPDATE applications SET terms=? WHERE id=?').run(application.terms,id);
+    await api.post('/api/logout').set('Authorization',auth).expect(204);
+    await api.get(url).set('Authorization',auth).expect(401);
+    expect(logs()).toHaveLength(0);
+  });
   test('fails closed on unavailable RPC, changed bytes or failed audit insert', async () => {
     const api = request(instance.app);
     failRpc = true;
