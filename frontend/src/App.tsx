@@ -57,7 +57,7 @@ export function App() {
   const auth = useAuthentication();
   return <main className="datapact-dashboard" style={{ maxWidth: 1100, margin: '32px auto', fontFamily: 'system-ui', padding: '0 16px' }}>
     <h1>DataPact</h1>
-    <p>Synthetic research data | controlled read-only access</p>
+    <p>Research data | controlled read-only access</p>
     <button onClick={() => void auth.login('sender')} disabled={auth.busy || !!auth.session}>Authenticate as Sender</button>{' '}
     <button onClick={() => void auth.login('receiver')} disabled={auth.busy || !!auth.session}>Authenticate as Receiver</button>{' '}
     <button onClick={auth.clear} disabled={!auth.session && !auth.busy}>Sign out / cancel</button>

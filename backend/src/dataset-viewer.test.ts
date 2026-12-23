@@ -8,6 +8,7 @@ import { createApp } from './app.js';
 import { openStore, type Store } from './storage.js';
 import { buildAgreementCommitment } from './agreement-commitment.js';
 import { hash } from './core.js';
+import { countries, publicDatasets, type DatasetId } from './research-datasets.js';
 import type { AgreementState } from './blockchain.js';
 
 const sender = Wallet.createRandom();
@@ -19,7 +20,7 @@ const start = 1700000000;
 const expiry = start + 300;
 const url = `/api/datasets/energy/agreements/${id}/rows`;
 
-describe('PBI-05 protected pages (synthetic data, simulated chain)', () => {
+describe.each(['synthetic', 'public'] as const)('PBI-05 protected pages (%s schema, simulated chain and fabricated fixtures)', mode => {
   let dir: string, store: Store, instance: ReturnType<typeof createApp>;
   let state: AgreementState, now: number, reads: number, failRpc: boolean;
   let auth: string, senderAuth: string;
@@ -28,11 +29,12 @@ describe('PBI-05 protected pages (synthetic data, simulated chain)', () => {
     const fixtures = join(dir, 'fixtures');
     mkdirSync(fixtures);
     for (const [i, name] of ['energy', 'climate', 'mobility'].entries()) {
-      const rows = Array.from({ length: 45 }, (_, j) => `synthetic-${String(j+1).padStart(2,'0')},${i*100+j}`);
-      writeFileSync(join(fixtures, name+'.csv'), 'sample,value\n'+rows.join('\n')+'\n');
+      const rows = Array.from({ length: 45 }, (_, j) => mode === 'public' ? `${countries[Math.floor(j / 14)]},${2010 + j % 14},${i*20+j}` : `synthetic-${String(j+1).padStart(2,'0')},${i*100+j}`);
+      const header = mode === 'public' ? `country_code,year,${publicDatasets[name as DatasetId].column}` : 'sample,value';
+      writeFileSync(join(fixtures, name+'.csv'), header+'\n'+rows.join('\n')+'\n');
     }
     const storageDir = join(dir, 'private');
-    store = openStore(storageDir, fixtures, 5);
+    store = openStore(storageDir, fixtures, 5, mode);
     const d = store.register('energy');
     store.register('mobility');
     const purpose = 'Synthetic research';
@@ -41,7 +43,7 @@ describe('PBI-05 protected pages (synthetic data, simulated chain)', () => {
     state = { receiver: roles.receiver, datasetHash: d.digest, termsHash: binding.termsHash,
       expiry: BigInt(expiry), accepted: true, revoked: false, blockTimestamp: BigInt(start) };
     now = start; reads = 0; failRpc = false;
-    instance = createApp({ storageDir, fixtureDir: fixtures, roles, now: () => now,
+    instance = createApp({ storageDir, fixtureDir: fixtures, datasetMode: mode, roles, now: () => now,
       chain: { async readAgreement() { reads++; if (failRpc) throw Error('RPC unavailable'); return {...state}; }, close() {} } });
     const api = request(instance.app);
     async function login(wallet: typeof receiver) {
@@ -59,12 +61,13 @@ describe('PBI-05 protected pages (synthetic data, simulated chain)', () => {
       const r = await api.get(url+'?offset='+offset).set('Authorization',auth).expect(200);
       expect(r.headers['cache-control']).toBe('no-store');
       expect(r.body.rows).toHaveLength(count as number);
-      expect(r.body.rows[0]).toEqual([`synthetic-${String(Number(offset)+1).padStart(2,'0')}`,String(offset)]);
+      expect(r.body.rows[0]).toEqual(mode === 'public' ? [countries[Math.floor(Number(offset) / 14)], String(2010 + Number(offset) % 14), String(offset)] : [`synthetic-${String(Number(offset)+1).padStart(2,'0')}`,String(offset)]);
+      expect(r.body.columns).toEqual(mode === 'public' ? ['country_code', 'year', 'electricity_access_percent'] : ['sample','value']);
       expect(r.body.nextOffset).toBe(next);
     }
     expect(reads).toBe(3);
     expect(logs()).toHaveLength(3);
-    expect(logs()[0]).toMatchObject({agreement:id,dataset:'energy',version:'1',receiver:roles.receiver,offset:0,row_count:20,released_at:start});
+    expect(logs()[0]).toMatchObject({agreement:id,dataset:'energy',version:mode === 'public' ? 'public-1' : '1',receiver:roles.receiver,offset:0,row_count:20,released_at:start});
   });
   test('direct requests cannot bypass authentication, role or dataset binding', async () => {
     const api = request(instance.app);

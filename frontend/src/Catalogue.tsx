@@ -12,10 +12,17 @@ export function Catalogue({ datasets }: {
   return <section>
     <h2>Catalogue</h2>
     {!datasets.length && <p>No datasets registered yet.</p>}
-    {datasets.map(d => <p key={d.id}>{d.title} · version {d.version} · <span style={{ overflowWrap: 'anywhere' }}>{d.digest}</span></p>)}
+    {datasets.map(d => <article key={d.id}>
+      <h3>{d.title}</h3>
+      {d.description && <p>{d.description}</p>}
+      {d.coverage && <p>{d.coverage}</p>}
+      {d.sourceUrl && <p>Source: <a href={d.sourceUrl} target="_blank" rel="noreferrer">{d.source}</a></p>}
+      {d.licenseUrl && <p>Licence: <a href={d.licenseUrl} target="_blank" rel="noreferrer">{d.license}</a></p>}
+      <p>Version {d.version} · SHA-256 <span style={{ overflowWrap: 'anywhere' }}>{d.digest}</span></p>
+    </article>)}
   </section>;
 }
-/** Sender registers only preconfigured synthetic datasets. The API independently enforces the role. */
+/** Sender registers only preconfigured datasets. The API independently enforces the role. */
 export function DatasetRegistration({ api, run, refresh }: {
   api: Api;
   run: Run;
@@ -25,7 +32,7 @@ export function DatasetRegistration({ api, run, refresh }: {
   const load = async () => O(await api<Option[]>('dataset-registration'));
   useEffect(() => { void run(load)(); }, []);
   return <section>
-    <h2>Register synthetic datasets</h2>
+    <h2>Register research datasets</h2>
     <p>Only the three prepared files may be registered. Existing dataset versions cannot be overwritten.</p>
     <button disabled={busy} onClick={run(load)}>Refresh registration options</button>
     {options.map(d => <button

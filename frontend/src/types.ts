@@ -9,6 +9,12 @@ export type Dataset = {
   title: string;
   version: string;
   digest: string;
+  description?: string;
+  source?: string;
+  sourceUrl?: string;
+  license?: string;
+  licenseUrl?: string;
+  coverage?: string;
 };
 export type Application = {
   id: string;

@@ -1,6 +1,7 @@
 import type { Roles } from './config.js';
 import type { Application, Dataset } from './storage.js';
 import { hash } from './core.js';
+import { PUBLIC_VERSION, publicTerms } from './research-datasets.js';
 
 export type Binding = {
   id: string;
@@ -41,7 +42,7 @@ export function buildAgreementCommitment(
     contract: roles.contract,
     expiry,
     purpose: application.purpose,
-    conditions,
+    conditions: dataset.version === PUBLIC_VERSION ? publicTerms : conditions,
   });
   const binding: Binding = {
     id: application.id,

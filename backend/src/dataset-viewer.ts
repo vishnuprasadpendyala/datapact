@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import type { Permission, SessionValid } from './access-routes.js';
 import type { Store } from './storage.js';
-import { parseSyntheticCsv } from './synthetic-csv.js';
+import { parseDatasetCsv, type DatasetId } from './research-datasets.js';
 import { token } from './core.js';
 
 export const PAGE_SIZE = 20;
@@ -19,7 +19,7 @@ export function readOffset(value: unknown): number {
 }
 
 /**
- * Releases a bounded JSON page of the exact verified synthetic CSV bytes.
+ * Releases a bounded JSON page of the exact verified CSV bytes.
  * Every request repeats the effective permission check; no reusable grant exists.
  * The release record describes server-authorised disclosure, not actual reading.
  */
@@ -37,12 +37,12 @@ export function installDatasetViewer(
       const authorise = await prepare(req.params.id, wallet);
       if (res.destroyed) return;
       const { d, bytes, b } = authorise(() => valid(req, wallet), req.params.dataset);
-      const rows = parseSyntheticCsv(bytes);
+      const { rows, columns } = parseDatasetCsv(bytes, d.id as DatasetId, d.version);
       const page = rows.slice(offset, offset + PAGE_SIZE);
       const releasedAt = now();
       if (releasedAt >= b.expiry || !valid(req, wallet)) throw Error('Permission denied');
       const result = {
-        dataset: d.id, version: d.version, offset, columns: ['sample', 'value'],
+        dataset: d.id, version: d.version, offset, columns,
         rows: page, nextOffset: offset + page.length < rows.length ? offset + page.length : null,
       };
       // No await or second file read between the final check, audit insert and response.

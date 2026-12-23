@@ -9,6 +9,7 @@ type Snapshot = { exists: boolean; accepted: boolean; revoked: boolean; expired:
 type Action = 'create' | 'accept' | 'revoke';
 const fingerprint = /^0x[0-9a-f]{64}$/;
 const conditions = 'Read-only research access; no redistribution; future access may be withdrawn.';
+const publicTerms = 'Read-only access through DataPact; future platform access may be withdrawn. Public source data remains available under its original licence; cite the World Bank and data providers.';
 const hash = (value: string) => sha256(toUtf8Bytes(value));
 const registry = new Interface([
   'function sender() view returns (address)',
@@ -33,7 +34,7 @@ function approvedBinding(a: Application, d: Dataset, config: Deployment): Bindin
   const terms = JSON.stringify({
     id: a.id, dataset: a.dataset, version: d.version, datasetHash: d.digest,
     receiver: config.receiver, chainId: config.chainId, contract: config.contract,
-    expiry: b.expiry, purpose: a.purpose, conditions,
+    expiry: b.expiry, purpose: a.purpose, conditions: d.version === 'public-1' ? publicTerms : conditions,
   });
   const expected: Binding = {
     id: a.id, datasetHash: d.digest, termsHash: hash(terms), expiry: b.expiry,

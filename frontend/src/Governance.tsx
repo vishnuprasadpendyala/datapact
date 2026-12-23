@@ -112,7 +112,7 @@ export function ApplicationForm({ datasets, api, refresh, run }: {
     <section className="dp-apply" aria-busy={busy}>
       <h2>Apply</h2>
       <p>
-        Use synthetic purposes only. Do not enter names, emails or real personal
+        Describe the intended research purpose. Do not enter names, emails or personal
         information. Duration starts at sender approval, not acceptance.
       </p>
       <label>
@@ -127,7 +127,7 @@ export function ApplicationForm({ datasets, api, refresh, run }: {
         <input
           value={purpose}
           maxLength={1000}
-          placeholder="Synthetic research purpose"
+          placeholder="Intended research purpose"
           onChange={e => setPurpose(e.target.value)}
           disabled={busy}
         />
@@ -234,7 +234,7 @@ export function ReviewPanel({ application: a, api, refresh, run }: {
         <>
           <div>
             <h4>{a.status === 'approved' ? 'Withdrawal rationale' : 'Privacy assessment'}</h4>
-            <p>Synthetic assessment only; do not enter personal information.</p>
+            <p>Assess the requested access. Do not enter personal information.</p>
             {requiredFields.map(field => (
               <label key={field} style={{ display: 'block' }}>
                 {fieldLabels[field]}{' '}

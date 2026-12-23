@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import { readRoles, type Roles } from './config.js';
 import { openStore } from './storage.js';
+import { readDatasetMode, type DatasetMode } from './research-datasets.js';
 import { installAuthentication } from './authentication.js';
 import { installGovernance } from './governance.js';
 import { createChainReader, type ChainReader } from './blockchain.js';
@@ -12,6 +13,7 @@ import { installPermissionRoute } from './access-routes.js';
 type Options = {
   storageDir?: string;
   fixtureDir?: string;
+  datasetMode?: DatasetMode;
   now?: () => number;
   roles?: Partial<Roles>;
   origin?: string;
@@ -38,6 +40,7 @@ export function createApp(options: Options = {}) {
         options.storageDir ?? (process.env.STORAGE_DIR || 'storage/private'),
         options.fixtureDir ?? (process.env.FIXTURE_DIR || 'fixtures'),
         5,
+        options.datasetMode ?? (options.fixtureDir ? 'synthetic' : readDatasetMode(process.env.DATASET_MODE)),
       );
     } catch (error) {
       chain.close();
