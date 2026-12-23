@@ -1,0 +1,6 @@
+{
+  "AgreementRegistryModule": {
+    "sender": "REPLACE_WITH_PUBLIC_TEST_SENDER_ADDRESS",
+    "receiver": "REPLACE_WITH_PUBLIC_TEST_RECEIVER_ADDRESS"
+  }
+}

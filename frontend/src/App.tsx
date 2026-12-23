@@ -4,6 +4,7 @@ import { useAuthentication } from './useAuthentication.js';
 import type { Dataset, Session, Api, Run, Application } from './types.js';
 import { ApplicationForm, ApplicationList } from './Governance.js';
 import { AgreementPanel } from './Agreements.js';
+import { DatasetViewer } from './DatasetViewer.js';
 
 function Dashboard({ session, api, assertSession }: {
   session: Session;
@@ -43,7 +44,10 @@ function Dashboard({ session, api, assertSession }: {
     <button disabled={applications.length < 20} onClick={run(() => refresh(offset + 20))}>Next</button>
     <ApplicationList applications={applications} session={session} api={api} refresh={() => refresh(offset)} run={run}>
       {a => (a.status === 'approved' || a.status === 'withdrawn') && (
-        <AgreementPanel key={`${a.id}:${a.status}:${a.binding}`} application={a} session={session} api={api} assertSession={assertSession} refresh={() => refresh(offset)} />
+        <div key={`${a.id}:${a.status}:${a.binding}`}>
+          <AgreementPanel application={a} session={session} api={api} assertSession={assertSession} refresh={() => refresh(offset)} />
+          {session.role === 'receiver' && a.status === 'approved' && <DatasetViewer application={a} api={api} />}
+        </div>
       )}
     </ApplicationList>
   </>;
@@ -53,7 +57,7 @@ export function App() {
   const auth = useAuthentication();
   return <main className="datapact-dashboard" style={{ maxWidth: 1100, margin: '32px auto', fontFamily: 'system-ui', padding: '0 16px' }}>
     <h1>DataPact</h1>
-    <p>Synthetic research data | metadata only</p>
+    <p>Synthetic research data | controlled read-only access</p>
     <button onClick={() => void auth.login('sender')} disabled={auth.busy || !!auth.session}>Authenticate as Sender</button>{' '}
     <button onClick={() => void auth.login('receiver')} disabled={auth.busy || !!auth.session}>Authenticate as Receiver</button>{' '}
     <button onClick={auth.clear} disabled={!auth.session && !auth.busy}>Sign out / cancel</button>
