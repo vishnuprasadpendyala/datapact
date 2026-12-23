@@ -39,7 +39,13 @@ export function installGovernance(app: Express, store: Store, roles: Roles, now:
   });
   app.get('/api/applications', (req, res) => {
     const offset = pageOffset(req.query.offset);
-    res.json(res.locals.wallet === sender ? db.prepare('SELECT * FROM applications ORDER BY rowid DESC LIMIT 20 OFFSET ?').all(offset) : db.prepare('SELECT id,dataset,receiver,purpose,duration,status,terms,binding FROM applications WHERE receiver=? ORDER BY rowid DESC LIMIT 20 OFFSET ?').all(receiver, offset));
+    const view = req.query.view;
+    if (view !== undefined && view !== 'agreements') return res.sendStatus(400);
+    // SQL clause is selected from fixed strings, never from user input.
+    const filter = view === 'agreements' ? " AND status IN ('approved','withdrawn')" : '';
+    res.json(res.locals.wallet === sender
+      ? db.prepare('SELECT * FROM applications WHERE 1=1' + filter + ' ORDER BY rowid DESC LIMIT 20 OFFSET ?').all(offset)
+      : db.prepare('SELECT id,dataset,receiver,purpose,duration,status,terms,binding FROM applications WHERE receiver=?' + filter + ' ORDER BY rowid DESC LIMIT 20 OFFSET ?').all(receiver, offset));
   });
   app.get('/api/applications/:id', (req, res) => {
     const a = store.application(req.params.id);

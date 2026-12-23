@@ -4,6 +4,7 @@ import { readRoles, type Roles } from './config.js';
 import { openStore } from './storage.js';
 import { readDatasetMode, type DatasetMode } from './research-datasets.js';
 import { installAuthentication } from './authentication.js';
+import { installAdmin } from './admin.js';
 import { installGovernance } from './governance.js';
 import { createChainReader, type ChainReader } from './blockchain.js';
 import { createPermissionService } from './permission.js';
@@ -68,6 +69,7 @@ export function createApp(options: Options = {}) {
     catch { return res.sendStatus(409); }
   });
   installGovernance(app, store, roles, now);
+  installAdmin(app, store, roles);
   const prepare = createPermissionService(store, roles, chain, now, options.deadlineMs);
   installPermissionRoute(app, prepare, authentication.sessionValid);
   installDatasetViewer(app, store, prepare, authentication.sessionValid, now);

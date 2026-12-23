@@ -65,9 +65,9 @@ export function DatasetViewer({ application, api }: { application: Application; 
     {message && <p role="status">{message}</p>}
     {page && <>
       <p>Dataset {page.dataset}, version {page.version}; {page.rows.length} rows from offset {page.offset}.</p>
-      <table><thead><tr>{page.columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
+      <div className="table-scroll"><table><thead><tr>{page.columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
         <tbody>{page.rows.map((row, index) => <tr key={page.offset + index}>{row.map((cell, i) => <td key={i}>{cell}</td>)}</tr>)}</tbody>
-      </table>
+      </table></div>
       <button disabled={busy || page.offset === 0} onClick={() => void load(Math.max(0, page.offset - 20))}>Previous</button>{' '}
       <button disabled={busy || page.nextOffset === null} onClick={() => { if (page.nextOffset !== null) void load(page.nextOffset); }}>Next</button>
     </>}

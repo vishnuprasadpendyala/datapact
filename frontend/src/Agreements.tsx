@@ -68,6 +68,7 @@ export function AgreementPanel({ application, session, api, assertSession, refre
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [txHash, setTxHash] = useState('');
+  const [txChain, setTxChain] = useState<number | null>(null);
   const [permission, setPermission] = useState('');
   const [consent, setConsent] = useState(false);
   const lock = useRef(false);
@@ -160,6 +161,7 @@ export function AgreementPanel({ application, session, api, assertSession, refre
         : action === 'accept' ? await connected.acceptAgreement(b.id, b.termsHash)
           : await connected.revokeAgreement(b.id);
       setTxHash(tx.hash);
+      setTxChain(config.chainId);
       setNotice('Transaction submitted. Waiting for confirmation.');
       const receipt = await provider.waitForTransaction(tx.hash, 1, 120000);
       if (!receipt || receipt.status !== 1) throw Error('Transaction was not confirmed successfully. Check MetaMask before retrying.');
@@ -212,7 +214,7 @@ export function AgreementPanel({ application, session, api, assertSession, refre
           <button disabled={busy || !permittedAction('accept', application, snapshot)} onClick={() => void transact('accept')}>Accept agreement</button>{' '}
         </>}
       {session.role === 'receiver' && <button disabled={busy} onClick={() => void checkPermission()}>Check effective permission</button>}
-      {txHash && <p>Transaction: <code>{txHash}</code></p>}
+      {txHash && <p>Transaction: <code>{txHash}</code>{txChain === 11155111 && <> · <a href={`https://sepolia.etherscan.io/tx/${txHash}`} target="_blank" rel="noreferrer">View on Etherscan ↗</a></>}</p>}
       {notice && <p role="status">{notice}</p>}
       {permission && <p role="status">{permission}</p>}
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}

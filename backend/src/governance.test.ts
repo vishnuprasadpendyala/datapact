@@ -165,4 +165,34 @@ describe('PBI-03 access governance', () => {
     expect(JSON.parse(reviews[0].assessment)).toEqual({ rationale: 'Synthetic project ended.' });
     expect(JSON.parse(reviews[1].assessment)).toEqual(assessment);
   });
+  test('admin reports require sender authentication and report actual repository totals', async () => {
+    for (const route of ['/api/admin/summary', '/api/admin/releases']) {
+      await request(instance.app).get(route).expect(401);
+      await request(instance.app).get(route).set('Authorization', receiverAuth).expect(403);
+      const response = await request(instance.app).get(route).set('Authorization', senderAuth).expect(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+    }
+    await submit();
+    const id = await submit();
+    await review(id, 'approved').expect(204);
+    const report = await request(instance.app).get('/api/admin/summary').set('Authorization', senderAuth).expect(200);
+    expect(report.body).toEqual({ datasets: 1, applications: { total: 2, pending: 1, approved: 1, rejected: 0, withdrawn: 0 }, releases: { total: 0, rows: 0 } });
+    await request(instance.app).get('/api/admin/releases?offset=-1').set('Authorization', senderAuth).expect(400);
+    expect((await request(instance.app).get('/api/admin/releases?offset=0').set('Authorization', senderAuth).expect(200)).body).toEqual([]);
+  });
+
+  test('agreement list filters before pagination and retains receiver privacy', async () => {
+    await submit();
+    const id = await submit();
+    await review(id, 'approved').expect(204);
+    for (const auth of [senderAuth, receiverAuth]) {
+      const result = await request(instance.app).get('/api/applications?view=agreements').set('Authorization', auth).expect(200);
+      expect(result.body).toHaveLength(1);
+      expect(result.body[0]).toMatchObject({ id, status: 'approved' });
+      if (auth === receiverAuth) expect(result.body[0]).not.toHaveProperty('assessment');
+      expect((await request(instance.app).get('/api/applications?view=agreements&offset=1').set('Authorization', auth).expect(200)).body).toEqual([]);
+    }
+    await request(instance.app).get('/api/applications?view=unknown').set('Authorization', senderAuth).expect(400);
+  });
+
 });

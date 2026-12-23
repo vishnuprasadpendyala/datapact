@@ -69,6 +69,19 @@ describe.each(['synthetic', 'public'] as const)('PBI-05 protected pages (%s sche
     expect(logs()).toHaveLength(3);
     expect(logs()[0]).toMatchObject({agreement:id,dataset:'energy',version:mode === 'public' ? 'public-1' : '1',receiver:roles.receiver,offset:0,row_count:20,released_at:start});
   });
+  test('admin reports show actual page-release metadata without returning dataset rows', async () => {
+    const api = request(instance.app);
+    await api.get(url).set('Authorization',auth).expect(200);
+    await api.get(url+'?offset=20').set('Authorization',auth).expect(200);
+    const summary = await api.get('/api/admin/summary').set('Authorization',senderAuth).expect(200);
+    expect(summary.body.releases).toEqual({ total: 2, rows: 40 });
+    const report = await api.get('/api/admin/releases?offset=0').set('Authorization',senderAuth).expect(200);
+    expect(report.body).toHaveLength(2);
+    expect(report.body[0]).toMatchObject({ agreement: id, dataset: 'energy', offset: 20, row_count: 20 });
+    expect(Object.keys(report.body[0]).sort()).toEqual(['agreement','dataset','id','offset','receiver','released_at','row_count','version']);
+    expect((await api.get('/api/admin/releases?offset=1').set('Authorization',senderAuth).expect(200)).body[0].offset).toBe(0);
+    await api.get('/api/admin/releases').set('Authorization',auth).expect(403);
+  });
   test('direct requests cannot bypass authentication, role or dataset binding', async () => {
     const api = request(instance.app);
     await api.get(url).expect(401);

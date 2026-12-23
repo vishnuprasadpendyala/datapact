@@ -110,7 +110,7 @@ export function ApplicationForm({ datasets, api, refresh, run }: {
 
   return (
     <section className="dp-apply" aria-busy={busy}>
-      <h2>Apply</h2>
+      <h2>Request research access</h2>
       <p>
         Describe the intended research purpose. Do not enter names, emails or personal
         information. Duration starts at sender approval, not acceptance.
@@ -143,7 +143,7 @@ export function ApplicationForm({ datasets, api, refresh, run }: {
           disabled={busy}
         />
       </label>{' '}
-      <button disabled={busy || !valid} onClick={submit}>Submit</button>
+      <button disabled={busy || !valid} onClick={submit}>Submit request</button>
       <ActionError message={error} />
     </section>
   );
@@ -314,13 +314,15 @@ function AgreementTerms({ value }: { value?: string | null }) {
   );
 }
 
-export function ApplicationList({ applications, session, api, refresh, run, children }: {
+export function ApplicationList({ applications, session, api, refresh, run, children, showReviews = true, datasetTitles = {} }: {
   applications: Application[];
   session: Session;
   api: Api;
   refresh: () => Promise<void>;
   run: Run;
   children?: (a: Application) => ReactNode;
+  showReviews?: boolean;
+  datasetTitles?: Record<string, string>;
 }) {
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -349,7 +351,7 @@ export function ApplicationList({ applications, session, api, refresh, run, chil
               aria-controls={`details-${a.id}`}
               onClick={() => setExpandedId(expanded ? null : a.id)}>
               <span className="dp-card-description">
-                <strong className="dp-dataset">{a.dataset}</strong>
+                <strong className="dp-dataset">{datasetTitles[a.dataset] ?? a.dataset}</strong>
                 <span className="dp-purpose">{a.purpose}</span>
                 <span className="dp-muted">{a.duration} day(s) from approval | ID: {a.id.slice(0, 10)}…{a.id.slice(-6)}</span>
               </span>
@@ -358,7 +360,7 @@ export function ApplicationList({ applications, session, api, refresh, run, chil
             </button>
             {/* Keep children mounted while collapsed or filtered, preserving drafts and pending operations. */}
             <div className="dp-card-body" id={`details-${a.id}`} hidden={!expanded}>
-              {session.role === 'sender' && (
+              {session.role === 'sender' && showReviews && (
                 <>
                   {a.assessment && (
                     <details className="dp-recorded">

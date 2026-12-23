@@ -12,14 +12,14 @@ export function Catalogue({ datasets }: {
   return <section>
     <h2>Catalogue</h2>
     {!datasets.length && <p>No datasets registered yet.</p>}
-    {datasets.map(d => <article key={d.id}>
+    <div className="dataset-grid">{datasets.map(d => <article className="panel dataset-card" key={d.id}>
       <h3>{d.title}</h3>
       {d.description && <p>{d.description}</p>}
       {d.coverage && <p>{d.coverage}</p>}
       {d.sourceUrl && <p>Source: <a href={d.sourceUrl} target="_blank" rel="noreferrer">{d.source}</a></p>}
       {d.licenseUrl && <p>Licence: <a href={d.licenseUrl} target="_blank" rel="noreferrer">{d.license}</a></p>}
-      <p>Version {d.version} · SHA-256 <span style={{ overflowWrap: 'anywhere' }}>{d.digest}</span></p>
-    </article>)}
+      <p className="muted">{d.version === 'public-1' ? 'Public research dataset' : 'Synthetic test fixture'} · Version {d.version}</p><details><summary>Dataset fingerprint</summary><code>{d.digest}</code></details>
+    </article>)}</div>
   </section>;
 }
 /** Sender registers only preconfigured datasets. The API independently enforces the role. */
@@ -31,11 +31,11 @@ export function DatasetRegistration({ api, run, refresh }: {
   const [options, O] = useState<Option[]>([]), [busy, B] = useState(false);
   const load = async () => O(await api<Option[]>('dataset-registration'));
   useEffect(() => { void run(load)(); }, []);
-  return <section>
+  return <section className="panel">
     <h2>Register research datasets</h2>
     <p>Only the three prepared files may be registered. Existing dataset versions cannot be overwritten.</p>
     <button disabled={busy} onClick={run(load)}>Refresh registration options</button>
-    {options.map(d => <button
+    <div className="actions">{options.map(d => <button
       key={d.id}
       disabled={busy || d.registered}
       onClick={run(async () => {
@@ -48,6 +48,6 @@ export function DatasetRegistration({ api, run, refresh }: {
           B(false);
         }
       })}
-    >{d.registered ? 'Registered: ' : 'Register: '}{d.title}</button>)}
+    >{d.registered ? 'Registered: ' : 'Register: '}{d.title}</button>)}</div>
   </section>;
 }
