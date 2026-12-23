@@ -1,7 +1,7 @@
 # Sprint 2 product evaluation — evidence record
 
 Status: principal experiments completed on 20–21 December 2026.
-Final regression testing passed on 21 December 2026. Feature-freeze revision pending.
+Final regression testing passed on 21 December 2026. Functional feature-freeze baseline: 2d9cc06 (21 December 2026).
 
 ## Context and controls
 
@@ -221,7 +221,7 @@ alternatives or regulatory conformity.
   20 sequential Sepolia requests.
 - No independent participant study has been assumed.
 - No production scalability, mainnet cost or formal security proof.
-- Final regression verification passed; feature-freeze revision pending.
+- Final regression verification passed. Functional feature-freeze baseline: 2d9cc06; final delivery remains subject to review.
 
 ## References
 

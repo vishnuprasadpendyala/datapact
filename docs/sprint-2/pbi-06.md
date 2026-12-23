@@ -65,3 +65,29 @@ See `acceptance-register.md` and `article-36.md`. The original exact acceptance 
 - No dependency upgrades applied. Residual development dependency risks remain open; the production audit is not proof of complete application security.
 - Original acceptance definitions require reconciliation before claiming complete A01-A23 coverage.
 - Testnet verification remains pending PBI-07.
+
+## Dependency audit review - 2026-12-23
+
+- Reviewed revision: 2d9cc06.
+- Production dependency audit: 0 reported vulnerabilities.
+- Full audit: 18 reported vulnerabilities (1 low, 3 moderate, 14 high).
+- Findings affect the Mocha and Hardhat development dependency trees.
+- Automatic remediation dry run proposed upgrading Mocha from 11.8.0 to 11.8.2 without reducing the vulnerability count.
+- Existing lockfile retained to preserve the tested baseline.
+- Compatible remediation remains outstanding before final delivery.
+- No claim of complete application security is made.
+
+## Final Sprint 2 regression verification - 2026-12-23
+
+| Verification | Result |
+|---|---|
+| Frontend production build | PASS |
+| Backend TypeScript build | PASS |
+| Backend tests | 41/41 PASS |
+| Solidity contract tests | 12/12 PASS |
+| Frontend session tests | 3/3 PASS |
+| Total automated tests | 56/56 PASS |
+| Blockchain TypeScript verification | PASS |
+
+All executed regression checks passed.
+Original acceptance identifier reconciliation remains outstanding.
