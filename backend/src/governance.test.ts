@@ -147,6 +147,7 @@ describe('PBI-03 access governance', () => {
     await review(id, 'approved').expect(204);
     const result = (await detail(id).expect(200)).body;
     expect(result.status).toBe('approved');
+    expect(JSON.parse(result.terms)).toMatchObject({ commitmentVersion: 2, salt: expect.stringMatching(/^0x[0-9a-f]{64}$/) });
     expect(JSON.parse(result.terms)).toMatchObject({ id, dataset: 'energy', version: '1', datasetHash, receiver: receiver.address, chainId: 31337, contract: registry, expiry: now + 7 * 86400, purpose: application.purpose });
     expect(JSON.parse(result.binding)).toEqual({ id, datasetHash, termsHash: hash(result.terms), expiry: now + 7 * 86400, receiver: receiver.address, chainId: 31337, contract: registry });
   });
@@ -179,6 +180,25 @@ describe('PBI-03 access governance', () => {
     expect(report.body).toEqual({ datasets: 1, applications: { total: 2, pending: 1, approved: 1, rejected: 0, withdrawn: 0 }, releases: { total: 0, rows: 0 } });
     await request(instance.app).get('/api/admin/releases?offset=-1').set('Authorization', senderAuth).expect(400);
     expect((await request(instance.app).get('/api/admin/releases?offset=0').set('Authorization', senderAuth).expect(200)).body).toEqual([]);
+  });
+
+  test('new approvals have distinct random salts and evidence excludes confidential review details', async () => {
+    const first = await submit();
+    const second = await submit();
+    await review(first, 'approved').expect(204);
+    await review(second, 'approved').expect(204);
+    const a = (await detail(first).expect(200)).body;
+    const b = (await detail(second).expect(200)).body;
+    expect(JSON.parse(a.terms).salt).not.toBe(JSON.parse(b.terms).salt);
+    expect(JSON.parse(a.binding)).not.toHaveProperty('salt');
+    const path = '/api/applications/' + first + '/evidence';
+    await request(instance.app).get(path).expect(401);
+    for (const auth of [senderAuth, receiverAuth]) {
+      const evidence = await request(instance.app).get(path).set('Authorization', auth).expect(200);
+      expect(evidence.body).toEqual({ status: 'approved', decisions: [{ decision: 'approved', reviewed_at: now }], releases: [], totals: { pages: 0, rows: 0 }, offset: 0 });
+      expect(evidence.headers['cache-control']).toBe('no-store');
+      await request(instance.app).get(path + '?offset=-1').set('Authorization', auth).expect(400);
+    }
   });
 
   test('agreement list filters before pagination and retains receiver privacy', async () => {

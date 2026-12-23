@@ -3,6 +3,7 @@ import type { Permission, SessionValid } from './access-routes.js';
 import type { Store } from './storage.js';
 import { parseDatasetCsv, type DatasetId } from './research-datasets.js';
 import { token } from './core.js';
+import { VerificationUnavailable } from './permission.js';
 
 export const PAGE_SIZE = 20;
 const MAX_OFFSET = 65536; // Greater than the possible row count in a bounded CSV.
@@ -53,8 +54,8 @@ export function installDatasetViewer(
       res.set('Cache-Control', 'no-store');
       res.set('X-Content-Type-Options', 'nosniff');
       return res.json(result);
-    } catch {
-      if (!res.headersSent && !res.destroyed) return res.sendStatus(valid(req, wallet) ? 403 : 401);
+    } catch (error) {
+      if (!res.headersSent && !res.destroyed) return res.sendStatus(!valid(req, wallet) ? 401 : error instanceof VerificationUnavailable ? 503 : 403);
     }
   });
 }

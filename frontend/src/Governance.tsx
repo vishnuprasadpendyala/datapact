@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Api, Application, Dataset, Session, Run } from './types.js';
 import './dashboard.css';
+import { Link } from './navigation.js';
 
 const fields = [
   'purpose',
@@ -211,6 +212,7 @@ export function ReviewPanel({ application: a, api, refresh, run }: {
 
   return (
     <section aria-busy={busy}>
+      {a.status === 'withdrawn' && <p role="status">Institutional access is blocked. Open <Link to="/dashboard/agreements">Agreements</Link> to verify the on-chain state and revoke if needed.</p>}
       <button disabled={busy} onClick={load(0)}>Review history</button>
       {history !== null && (
         <section>
@@ -293,7 +295,7 @@ function AgreementTerms({ value }: { value?: string | null }) {
       <h3>Agreement terms</h3>
       {terms ? (
         <dl className="dp-term-grid">
-          {Object.entries(terms).map(([key, entry]) => {
+          {Object.entries(terms).filter(([key]) => key !== 'salt').map(([key, entry]) => {
             const date = key === 'expiry' && typeof entry === 'number'
               ? new Date(entry * 1000) : null;
             const display = typeof entry === 'string' ? entry : JSON.stringify(entry);
@@ -307,7 +309,8 @@ function AgreementTerms({ value }: { value?: string | null }) {
         </dl>
       ) : <p role="alert">Terms could not be formatted. Inspect the exact stored terms below.</p>}
       <details>
-        <summary>Exact stored terms (JSON)</summary>
+        <summary>Confidential exact terms (JSON, including verification salt if present)</summary>
+        <p>Do not publish the exact terms or salt. Share only with authorised verifiers.</p>
         <pre>{value}</pre>
       </details>
     </section>

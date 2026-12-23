@@ -25,3 +25,14 @@ because of the remaining architectural and operational limitations.
 
 A formal conformity assessment was not conducted.
 No Article 36 conformity or GDPR compliance claim is made.
+
+## Legislative context — 23 December 2026
+
+Council document ST 14756/26, dated 22 October 2026, p. 82,
+proposes removing Article 36 as part of the Digital Omnibus.
+A negotiating mandate is not enacted legislation. Retain the five
+technical assessment ratings above and recheck the final legal text
+before submission. This is a technical comparison, not a conformity
+assessment.
+
+Source: https://data.consilium.europa.eu/doc/document/ST-14756-2026-INIT/en/pdf

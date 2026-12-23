@@ -38,7 +38,7 @@ describe.each(['synthetic', 'public'] as const)('PBI-05 protected pages (%s sche
     const d = store.register('energy');
     store.register('mobility');
     const purpose = 'Synthetic research';
-    const { terms, binding } = buildAgreementCommitment({ id, dataset: 'energy', purpose }, d, roles, expiry);
+    const { terms, binding } = buildAgreementCommitment({ id, dataset: 'energy', purpose }, d, roles, expiry, '0x' + 'ab'.repeat(32));
     store.db.prepare('INSERT INTO applications VALUES(?,?,?,?,?,?,?,?,?)').run(id, d.id, roles.receiver, purpose, 1, 'approved', '{}', terms, JSON.stringify(binding));
     state = { receiver: roles.receiver, datasetHash: d.digest, termsHash: binding.termsHash,
       expiry: BigInt(expiry), accepted: true, revoked: false, blockTimestamp: BigInt(start) };
@@ -81,6 +81,10 @@ describe.each(['synthetic', 'public'] as const)('PBI-05 protected pages (%s sche
     expect(Object.keys(report.body[0]).sort()).toEqual(['agreement','dataset','id','offset','receiver','released_at','row_count','version']);
     expect((await api.get('/api/admin/releases?offset=1').set('Authorization',senderAuth).expect(200)).body[0].offset).toBe(0);
     await api.get('/api/admin/releases').set('Authorization',auth).expect(403);
+    const evidence = await api.get('/api/applications/' + id + '/evidence').set('Authorization',auth).expect(200);
+    expect(evidence.body.totals).toEqual({ pages: 2, rows: 40 });
+    expect(evidence.body.releases[0]).toEqual({ dataset: 'energy', version: mode === 'public' ? 'public-1' : '1', offset: 20, row_count: 20, released_at: start });
+    expect(evidence.body.releases[0]).not.toHaveProperty('rows');
   });
   test('direct requests cannot bypass authentication, role or dataset binding', async () => {
     const api = request(instance.app);
@@ -121,6 +125,13 @@ describe.each(['synthetic', 'public'] as const)('PBI-05 protected pages (%s sche
     await api.get(url).set('Authorization',auth).expect(403);
     store.db.prepare('UPDATE applications SET binding=?,terms=? WHERE id=?').run(application.binding,application.terms+' ',id);
     await api.get(url).set('Authorization',auth).expect(403);
+    const modified = JSON.parse(application.terms!);
+    modified.salt = '0x' + 'cd'.repeat(32);
+    store.db.prepare('UPDATE applications SET terms=? WHERE id=?').run(JSON.stringify(modified),id);
+    await api.get(url).set('Authorization',auth).expect(403);
+    delete modified.salt;
+    store.db.prepare('UPDATE applications SET terms=? WHERE id=?').run(JSON.stringify(modified),id);
+    await api.get(url).set('Authorization',auth).expect(403);
     store.db.prepare('UPDATE applications SET terms=? WHERE id=?').run(application.terms,id);
     await api.post('/api/logout').set('Authorization',auth).expect(204);
     await api.get(url).set('Authorization',auth).expect(401);
@@ -129,7 +140,7 @@ describe.each(['synthetic', 'public'] as const)('PBI-05 protected pages (%s sche
   test('fails closed on unavailable RPC, changed bytes or failed audit insert', async () => {
     const api = request(instance.app);
     failRpc = true;
-    await api.get(url).set('Authorization',auth).expect(403);
+    await api.get(url).set('Authorization',auth).expect(503);
     failRpc = false;
     store.db.exec("CREATE TRIGGER reject_release BEFORE INSERT ON releases BEGIN SELECT RAISE(ABORT,'test failure'); END");
     await api.get(url).set('Authorization',auth).expect(403);

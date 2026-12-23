@@ -1,12 +1,15 @@
 import { ZeroAddress } from 'ethers';
 import type { Roles } from './config.js';
 import type { Store } from './storage.js';
-import type { AgreementState, ChainReader } from './blockchain.js';
+import { AgreementAbsentError, type AgreementState, type ChainReader } from './blockchain.js';
 import { hash } from './core.js';
-import { buildAgreementCommitment, type Binding } from './agreement-commitment.js';
+import { buildAgreementCommitment, readCommitmentSalt, type Binding } from './agreement-commitment.js';
 export type { Binding } from './agreement-commitment.js';
 
 const fingerprint = /^0x[0-9a-f]{64}$/;
+export class VerificationUnavailable extends Error {
+  constructor() { super('Blockchain verification unavailable'); }
+}
 const denied = (): never => { throw Error('Permission denied'); };
 
 /**
@@ -40,7 +43,7 @@ export function createPermissionService(
 
     // Reconstruct the exact terms using the same canonical format as approval.
     const { terms, binding: expected } = buildAgreementCommitment(
-      original, registered, roles, binding.expiry,
+      original, registered, roles, binding.expiry, readCommitmentSalt(original.terms),
     );
     if (original.terms !== terms || original.binding !== JSON.stringify(expected)) return denied();
 
@@ -57,6 +60,12 @@ export function createPermissionService(
           }, deadlineMs);
         }),
       ]);
+    } catch (error) {
+      // Only a verified missing agreement is a negative permission decision.
+      if (error instanceof AgreementAbsentError) return denied();
+      // Never log provider errors, RPC URLs, wallet addresses, purposes, or salts.
+      console.warn('DataPact: blockchain verification unavailable; access denied.');
+      throw new VerificationUnavailable();
     } finally {
       clearTimeout(timer);
       controller.abort();

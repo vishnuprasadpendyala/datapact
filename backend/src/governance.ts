@@ -65,6 +65,18 @@ export function installGovernance(app: Express, store: Store, roles: Roles, now:
       return res.sendStatus(404);
     res.json(db.prepare('SELECT decision,assessment,reviewed_at FROM reviews WHERE application=? ORDER BY rowid DESC LIMIT 20 OFFSET ?').all(req.params.id, pageOffset(req.query.offset)));
   });
+  /** Agreement evidence is role-scoped; internal privacy assessments are not exposed here. */
+  app.get('/api/applications/:id/evidence', (req, res) => {
+    const a = store.application(req.params.id);
+    if (!a) return res.sendStatus(404);
+    if (res.locals.wallet !== sender && res.locals.wallet !== a.receiver) return res.sendStatus(403);
+    const offset = pageOffset(req.query.offset);
+    if (Object.keys(req.query).some(key => key !== 'offset')) return res.sendStatus(400);
+    const decisions = db.prepare('SELECT decision,reviewed_at FROM reviews WHERE application=? ORDER BY rowid DESC LIMIT 20 OFFSET ?').all(a.id, offset);
+    const releases = db.prepare('SELECT dataset,version,offset,row_count,released_at FROM releases WHERE agreement=? AND receiver=? ORDER BY rowid DESC LIMIT 20 OFFSET ?').all(a.id, a.receiver, offset);
+    const totals = db.prepare('SELECT COUNT(*) AS pages, COALESCE(SUM(row_count),0) AS rows FROM releases WHERE agreement=? AND receiver=?').get(a.id, a.receiver);
+    res.json({ status: a.status, decisions, releases, totals, offset });
+  });
   app.post('/api/applications/:id/review', (req, res) => {
     if (res.locals.wallet !== sender)
       return res.sendStatus(403);
@@ -99,7 +111,7 @@ export function installGovernance(app: Express, store: Store, roles: Roles, now:
         return res.sendStatus(409);
       // The access period starts at institutional approval, not wallet acceptance.
       const expiry = now() + a.duration * 86400;
-      const commitment = buildAgreementCommitment(a, d, roles, expiry);
+      const commitment = buildAgreementCommitment(a, d, roles, expiry, '0x' + token());
       terms = commitment.terms;
       binding = JSON.stringify(commitment.binding);
     }

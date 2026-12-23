@@ -50,8 +50,10 @@ export function DatasetViewer({ application, api }: { application: Application; 
         throw Error('Response no longer eligible for display');
       }
       setPage(result);
-    } catch {
-      if (current === sequence.current) setMessage('Dataset access denied or unavailable. No page is displayed.');
+    } catch (error) {
+      if (current === sequence.current) setMessage(error instanceof Error && error.message === 'Request denied: 503'
+        ? 'Blockchain verification temporarily unavailable (HTTP 503). No page is displayed.'
+        : 'Dataset access denied or unavailable. No page is displayed.');
     } finally {
       if (current === sequence.current) setBusy(false);
     }

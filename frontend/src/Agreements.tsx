@@ -1,15 +1,13 @@
 import { useRef, useState } from 'react';
 import { BrowserProvider, Contract, Interface, ZeroAddress, getAddress, isError, sha256, toUtf8Bytes } from 'ethers';
 import { walletProvider } from './useAuthentication.js';
+import { AgreementEvidence } from './AgreementEvidence.js';
+import { approvedBinding, type Deployment } from './commitment.js';
 import type { Api, Application, Dataset, Session } from './types.js';
 
-type Deployment = { sender: string; receiver: string; chainId: number; contract: string; codeHash: string };
-type Binding = { id: string; datasetHash: string; termsHash: string; expiry: number; receiver: string; chainId: number; contract: string };
 type Snapshot = { exists: boolean; accepted: boolean; revoked: boolean; expired: boolean; matches: boolean };
 type Action = 'create' | 'accept' | 'revoke';
 const fingerprint = /^0x[0-9a-f]{64}$/;
-const conditions = 'Read-only research access; no redistribution; future access may be withdrawn.';
-const publicTerms = 'Read-only access through DataPact; future platform access may be withdrawn. Public source data remains available under its original licence; cite the World Bank and data providers.';
 const hash = (value: string) => sha256(toUtf8Bytes(value));
 const registry = new Interface([
   'function sender() view returns (address)',
@@ -18,31 +16,13 @@ const registry = new Interface([
   'function createAgreement(bytes32 agreementId, address receiver_, bytes32 datasetHash, bytes32 termsHash, uint256 expiry)',
   'function acceptAgreement(bytes32 agreementId, bytes32 termsHash)',
   'function revokeAgreement(bytes32 agreementId)',
+  'event AgreementCreated(bytes32 indexed agreementId, address indexed receiver, bytes32 datasetHash, bytes32 termsHash, uint256 expiry)',
+  'event AgreementAccepted(bytes32 indexed agreementId, address indexed receiver)',
+  'event AgreementRevoked(bytes32 indexed agreementId, address indexed sender)',
   'error AgreementNotFound()',
   'error InvalidWallets()', 'error Unauthorised()', 'error InvalidParameters()',
   'error AgreementAlreadyExists()', 'error InvalidAgreementState()', 'error TermsMismatch()',
 ]);
-
-// Reconstruct the commitment independently before requesting a wallet signature.
-function approvedBinding(a: Application, d: Dataset, config: Deployment): Binding {
-  if (!a.binding || !a.terms || !fingerprint.test(a.id) || !fingerprint.test(d.digest) ||
-    a.receiver !== config.receiver || a.dataset !== d.id || !['approved', 'withdrawn'].includes(a.status)) {
-    throw Error('A matching institutional approval is required.');
-  }
-  const b = JSON.parse(a.binding) as Binding;
-  if (!b || !Number.isSafeInteger(b.expiry) || b.expiry <= 0) throw Error('Invalid approval expiry.');
-  const terms = JSON.stringify({
-    id: a.id, dataset: a.dataset, version: d.version, datasetHash: d.digest,
-    receiver: config.receiver, chainId: config.chainId, contract: config.contract,
-    expiry: b.expiry, purpose: a.purpose, conditions: d.version === 'public-1' ? publicTerms : conditions,
-  });
-  const expected: Binding = {
-    id: a.id, datasetHash: d.digest, termsHash: hash(terms), expiry: b.expiry,
-    receiver: config.receiver, chainId: config.chainId, contract: config.contract,
-  };
-  if (a.terms !== terms || a.binding !== JSON.stringify(expected)) throw Error('Approval or terms fingerprint mismatch.');
-  return expected;
-}
 
 function message(error: unknown) {
   if (isError(error, 'ACTION_REJECTED')) return 'Transaction rejected in MetaMask.';
@@ -71,6 +51,11 @@ export function AgreementPanel({ application, session, api, assertSession, refre
   const [txChain, setTxChain] = useState<number | null>(null);
   const [permission, setPermission] = useState('');
   const [consent, setConsent] = useState(false);
+  const [scanEnd, setScanEnd] = useState('');
+  const [eventHistory, setEventHistory] = useState<{ start: number; end: number; chainId: number; events: { name: string; hash: string; block: number; index: number }[] } | null>(null);
+  const [eventError, setEventError] = useState('');
+  const [explorerRegistry, setExplorerRegistry] = useState('');
+
   const lock = useRef(false);
   const id = application.id;
 
@@ -139,8 +124,9 @@ export function AgreementPanel({ application, session, api, assertSession, refre
   }
 
   function permittedAction(action: Action, a: Application, state: Snapshot) {
-    if (action === 'create') return session.role === 'sender' && a.status === 'approved' && !state.exists && !state.expired;
-    if (action === 'accept') return session.role === 'receiver' && a.status === 'approved' && state.exists && state.matches && !state.accepted && !state.revoked && !state.expired && consent;
+    const legacy = JSON.parse(a.terms ?? '{}').commitmentVersion !== 2;
+    if (action === 'create') return !legacy && session.role === 'sender' && a.status === 'approved' && !state.exists && !state.expired;
+    if (action === 'accept') return !legacy && session.role === 'receiver' && a.status === 'approved' && state.exists && state.matches && !state.accepted && !state.revoked && !state.expired && consent;
     // Withdrawal and revocation are independent. Revocation is allowed even after expiry.
     return session.role === 'sender' && state.exists && !state.revoked;
   }
@@ -172,6 +158,40 @@ export function AgreementPanel({ application, session, api, assertSession, refre
     });
   }
 
+  // Read durable on-chain events, scoped to this agreement and a bounded block window.
+  // Never rely on a locally cached or user-entered transaction hash as verified evidence.
+  function scanEvents(endInput = scanEnd) {
+    return execute(async () => {
+      setEventHistory(null); setEventError('');
+      try {
+        const { config, provider } = await inspect();
+        setExplorerRegistry(config.chainId === 11155111 ? 'https://sepolia.etherscan.io/address/' + config.contract + '#events' : '');
+        const latest = await provider.getBlock('latest');
+        if (!latest) throw Error('Latest block unavailable.');
+        const end = endInput.trim() === '' ? latest.number : Number(endInput);
+        if (!Number.isSafeInteger(end) || end < 0 || end > latest.number || (endInput.trim() !== '' && !/^\d+$/.test(endInput.trim()))) throw Error('Enter a valid block number at or below the latest block.');
+        const start = Math.max(0, end - 1999);
+        const before = await provider.getBlock(end);
+        if (!before?.hash) throw Error('Block reference unavailable.');
+        const topics = ['AgreementCreated', 'AgreementAccepted', 'AgreementRevoked'].map(name => registry.getEvent(name)!.topicHash);
+        const logs = await provider.getLogs({ address: config.contract, fromBlock: start, toBlock: end, topics: [topics, id] });
+        const after = await provider.getBlock(end);
+        await walletCheck(config);
+        if (!after || after.hash !== before.hash) throw Error('Block changed during event lookup.');
+        const events = logs.map(log => {
+          const event = registry.parseLog({ topics: log.topics, data: log.data });
+          if (log.removed || !event || event.args[0] !== id || getAddress(log.address) !== config.contract ||
+              log.blockNumber < start || log.blockNumber > end || !fingerprint.test(log.transactionHash)) throw Error('Invalid event response.');
+          return { name: event.name, hash: log.transactionHash, block: log.blockNumber, index: log.index };
+        }).sort((a, b) => a.block - b.block || a.index - b.index);
+        setEventHistory({ start, end, chainId: config.chainId, events });
+      } catch {
+        assertSession(session);
+        setEventError('Event lookup unavailable. Check the wallet, network, block range and RPC limits; inspect the registry on the explorer.');
+      }
+    });
+  }
+
   function checkPermission() {
     return execute(async () => {
       assertSession(session);
@@ -183,6 +203,8 @@ export function AgreementPanel({ application, session, api, assertSession, refre
         assertSession(session);
         if (error instanceof Error && error.message === 'Request denied: 403') {
           setPermission('Backend denied access. One or more required conditions failed.');
+        } else if (error instanceof Error && error.message === 'Request denied: 503') {
+          setPermission('Blockchain verification temporarily unavailable (HTTP 503). Access remains blocked; try again later.');
         } else {
           setPermission('Permission could not be verified. Access must remain denied.');
         }
@@ -190,12 +212,16 @@ export function AgreementPanel({ application, session, api, assertSession, refre
     });
   }
 
+  let legacyTerms = true;
+  try { legacyTerms = JSON.parse(application.terms ?? '{}').commitmentVersion !== 2; } catch { /* Invalid terms cannot enable actions. */ }
   const stateLabel = !snapshot ? 'Not checked' : !snapshot.exists ? 'Not created' : snapshot.revoked ? 'Revoked' : snapshot.expired ? 'Expired' : snapshot.accepted ? 'Accepted' : 'Created, awaiting acceptance';
   return (
     <section aria-busy={busy} style={{ borderTop: '1px solid #ccc', marginTop: 16, paddingTop: 12 }}>
       <h3>Blockchain agreement</h3>
       <p>Institutional approval: <strong>{application.status}</strong> | On-chain state: <strong>{stateLabel}</strong></p>
       <p>Agreement ID: <code>{id}</code></p>
+      {legacyTerms && <p className="dp-muted">Legacy unsalted commitment. Historical inspection and revocation remain available. Create a new request to use salted terms; new creation and acceptance of legacy terms are disabled in this interface.</p>}
+      {session.role === 'sender' && application.status === 'withdrawn' && <p role="status">Institutional access is blocked. {snapshot?.revoked ? 'On-chain revocation is recorded.' : snapshot && !snapshot.exists ? 'No on-chain agreement was found.' : 'Refresh blockchain state and revoke on-chain to complete the public record.'}</p>}
       <p>Expiry starts at sender approval. Review the agreement terms above before accepting an eligible agreement.</p>
       <button disabled={busy} onClick={() => void execute(async () => { setSnapshot(null); setSnapshot((await inspect()).state); })}>Refresh blockchain state</button>{' '}
       {snapshot?.exists && !snapshot.matches && <p role="alert">On-chain record does not match the institutional approval. Access must be denied.</p>}
@@ -208,7 +234,7 @@ export function AgreementPanel({ application, session, api, assertSession, refre
         )}
       </>}
       {snapshot && session.role === 'receiver' &&
-        application.status === 'approved' && snapshot.exists && snapshot.matches &&
+        !legacyTerms && application.status === 'approved' && snapshot.exists && snapshot.matches &&
         !snapshot.expired && !snapshot.revoked && !snapshot.accepted && <>
           <label style={{ display: 'block', margin: '8px 0' }}><input type="checkbox" checked={consent} disabled={busy || !snapshot.exists || !snapshot.matches || snapshot.expired || snapshot.revoked || snapshot.accepted || application.status !== 'approved'} onChange={e => setConsent(e.target.checked)} /> I have reviewed and accept the exact agreement terms.</label>
           <button disabled={busy || !permittedAction('accept', application, snapshot)} onClick={() => void transact('accept')}>Accept agreement</button>{' '}
@@ -218,6 +244,20 @@ export function AgreementPanel({ application, session, api, assertSession, refre
       {notice && <p role="status">{notice}</p>}
       {permission && <p role="status">{permission}</p>}
       {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
+      <AgreementEvidence api={api} id={id} />
+      <section className="dp-recorded">
+        <h4>Blockchain transaction history</h4>
+        <p>Retrieve actual agreement events from the configured registry. Each lookup covers at most 2,000 blocks. A window with no events does not prove that no events exist elsewhere. Results are RPC observations, not proof of finality.</p>
+        <label>End block (blank = latest) <input type="text" inputMode="numeric" value={scanEnd} onChange={e => setScanEnd(e.target.value)} disabled={busy} /></label>{' '}
+        <button disabled={busy} onClick={() => void scanEvents()}>Find lifecycle events</button>
+        {explorerRegistry && <p><a href={explorerRegistry} target="_blank" rel="noreferrer">Inspect registry events on Etherscan ↗</a></p>}
+        {eventError && <p role="alert">{eventError}</p>}
+        {eventHistory && <>
+          <p>Blocks {eventHistory.start}–{eventHistory.end} · {eventHistory.events.length} event(s)</p>
+          <button disabled={busy || eventHistory.start === 0} onClick={() => { const end = String(eventHistory.start - 1); setScanEnd(end); void scanEvents(end); }}>Search earlier blocks</button>
+          {eventHistory.events.map(event => <div key={event.hash + ':' + event.index}><strong>{event.name}</strong> · block {event.block}<p><code>{event.hash}</code>{eventHistory.chainId === 11155111 && <> · <a href={'https://sepolia.etherscan.io/tx/' + event.hash} target="_blank" rel="noreferrer">View transaction ↗</a></>}</p></div>)}
+        </>}
+      </section>
       <p><small>On-chain state is a snapshot, not an access decision. Withdrawal, revocation and expiry deny future authorised requests, not previously obtained copies.</small></p>
     </section>
   );

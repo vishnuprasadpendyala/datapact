@@ -50,6 +50,12 @@ Agreement:
 | Rows disclosed during measured requests | 400 |
 | Distinct rows requested during measurements | 20 |
 
+Retrospective calculation from the recorded series (23 December 2026):
+the first ten requests averaged 2014.0 ms; the second ten averaged
+1246.6 ms. The latter is about 38.1% lower. This is descriptive;
+connection reuse, RPC variability, or other factors may explain the
+trend. It is not proof of a warmup mechanism.
+
 The initial setup and pagination requests were outside the
 20-trial measurement series. The release log recorded 24 successful
 requests and 465 cumulative rows for the agreement: 21 requests at
@@ -66,6 +72,10 @@ The experiment does not isolate individual processing components
 or establish production scalability. No pure Web2 implementation
 was benchmarked.
 
+A follow-up experiment is specified in docs/refinement/review-corrections.md.
+It compares local-chain and Sepolia requests and the parallel RPC
+reader; results remain pending and the historical data are unchanged.
+
 ## Independent verification and gas consumption — AM01
 
 PBI-07 demonstrated verification of creation, acceptance and
@@ -81,8 +91,25 @@ agreement fingerprints matched the authorised off-chain artefacts.
 
 Each value represents one observed Sepolia transaction from PBI-07.
 The transactions used MetaMask delegated single-call execution,
-so the measurements include delegation overhead. They are not
+so the measurements include delegated execution. They are not
 isolated contract execution costs or mainnet cost estimates.
+
+The reviewer observed different local gas measurements under older
+gas rules (deploy 463733; create 117388; accept 52881; revoke 30791).
+These are reviewer-reported comparison values, not rerun here.
+The observed Sepolia deployment used 3123077 gas and was not a
+MetaMask delegated transaction. Delegation alone cannot explain
+the difference. The Ethereum Foundation confirms that Glamsterdam
+activated on Sepolia on 6 October 2026, and the upgrade includes
+EIP-8037 state-creation gas pricing changes. Changed gas rules are
+a plausible contributor, but a controlled comparison with matching
+fork, bytecode, state and transaction execution path is still needed.
+Do not attribute the full difference to a single cause.
+
+Sources:
+- https://blog.ethereum.org/2026/12/01/glamsterdam-hoodi-reschedule
+- https://blog.ethereum.org/2026/09/17/glamsterdam-testnet-announcement
+- https://eips.ethereum.org/EIPS/eip-8037
 
 Independent verification establishes evidence of recorded lifecycle
 actions and matching commitments. It does not establish honesty of
