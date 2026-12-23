@@ -27,3 +27,35 @@ Primary test classifications come from approved issue #6. Identified scenarios c
 | A21 | Integration | Existing contract tests: sender-only revocation; no acceptance after revocation | PASS - contract tests and confirmed manual revocation followed by backend denial. |
 | A22 | Integration | Original definition not supplied; reconcile | Pending |
 | A23 | Integration | Original definition not supplied; reconcile | Pending |
+
+## Backlog-level traceability - 23 December 2026
+
+The original project proposal, pages 17-18, defines ten
+functional requirements. GitHub issues provide the approved
+acceptance criteria and associated acceptance test groups.
+
+| Backlog | Requirements | Acceptance references | Recorded evidence |
+|---|---|---|---|
+| PBI-02 | F01-F03 | A01-A06 | Authentication, replay protection, storage and catalogue tests passed. |
+| PBI-03 | F04-F05 | A07-A10 | Governance, application validation and approval tests passed. |
+| PBI-04 | F06, F07, F09 | A02, A09-A16, A20-A21 | Contract, permission, integrity and termination tests passed. |
+| PBI-05 | F07-F10 | A10, A12-A21, A23 | Protected viewer, pagination, direct API denial and release logging verified. |
+| PBI-07 | F06, F09, F10 | A13, A22 | Sepolia deployment and agreement lifecycle verified. |
+
+### Regression verification
+
+- Backend: 41 tests passed.
+- Smart contracts: 12 tests passed.
+- Frontend session logic: 3 tests passed.
+- Total: 56 tests passed.
+- Application build and blockchain TypeScript checks passed.
+- Functional feature-freeze baseline: 2d9cc06.
+
+### Traceability assessment
+
+All 23 acceptance identifiers are associated with approved
+backlog items. Individual original definitions remain unavailable
+except for the identifiable scenarios recorded above.
+
+Backlog-level evidence does not establish one-to-one acceptance
+test coverage. Individual acceptance-test traceability remains a documented limitation.
