@@ -43,7 +43,7 @@ export function Overview({ api }: { api: Api }) {
       </div>
       <p className="muted">Repository totals, not live blockchain access decisions. {data.releases.rows} row disclosures, including repeated views.</p>
       <section className="panel"><div className="toolbar"><h2>Research repository</h2><Link to="/dashboard/repository">View repository →</Link></div>
-        {datasets.length === 0 ? <p>No registered datasets yet.</p> : <div className="table-scroll"><table><thead><tr><th>Dataset</th><th>Version</th><th>Status</th></tr></thead><tbody>{datasets.map(d => <tr key={d.id}><td><strong>{d.title}</strong><br/><span className="muted">{d.description ?? 'Synthetic test fixture'}</span></td><td>{d.version}</td><td><span className="dp-status dp-status-approved">Registered</span></td></tr>)}</tbody></table></div>}
+        {datasets.length === 0 ? <p>No registered datasets yet.</p> : <div className="table-scroll" tabIndex={0} role="region" aria-label="Repository records"><table><thead><tr><th>Dataset</th><th>Version</th><th>Status</th></tr></thead><tbody>{datasets.map(d => <tr key={d.id}><td><strong>{d.title}</strong><br/><span className="muted">{d.description ?? 'No description available'}</span></td><td>{d.version}</td><td><span className="dp-status dp-status-approved">Registered</span></td></tr>)}</tbody></table></div>}
       </section>
       <div className="two-grid">
         <section className="panel"><h2>Application status</h2><dl className="status-counts">{Object.entries(data.applications).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><Link to="/dashboard/applications">Review applications →</Link></section>
@@ -72,7 +72,7 @@ export function Releases({ api }: { api: Api }) {
     <div className="toolbar"><p>Recorded page disclosures, most recent first. These institution-controlled records are not on-chain events.</p><button disabled={busy} onClick={() => void load(offset)}>Refresh</button></div>
     {error && <p role="alert">{error}</p>}{busy && <p>Loading…</p>}
     {!busy && !error && !rows.length && <p>No release records on this page.</p>}
-    {rows.length > 0 && <div className="table-scroll"><table><thead><tr>{['Released (UTC)','Dataset','Agreement','Receiver','Offset','Rows'].map(t => <th key={t} scope="col">{t}</th>)}</tr></thead><tbody>{rows.map(r => <tr key={r.id}><td>{new Date(r.released_at * 1000).toISOString()}</td><td>{r.dataset} · {r.version}</td><td><code>{r.agreement}</code></td><td><code>{r.receiver}</code></td><td>{r.offset}</td><td>{r.row_count}</td></tr>)}</tbody></table></div>}
+    {rows.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label="Repository records"><table><thead><tr>{['Released (UTC)','Dataset','Agreement','Receiver','Offset','Rows'].map(t => <th key={t} scope="col">{t}</th>)}</tr></thead><tbody>{rows.map(r => <tr key={r.id}><td>{new Date(r.released_at * 1000).toISOString()}</td><td>{r.dataset} · {r.version}</td><td><code>{r.agreement}</code></td><td><code>{r.receiver}</code></td><td>{r.offset}</td><td>{r.row_count}</td></tr>)}</tbody></table></div>}
     <div className="actions"><button disabled={busy || offset === 0} onClick={() => void load(Math.max(0, offset - 20))}>Previous</button><span>Page {offset / 20 + 1}</span><button disabled={busy || rows.length < 20} onClick={() => void load(offset + 20)}>Next</button></div>
   </section>;
 }

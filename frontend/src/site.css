@@ -161,3 +161,66 @@ summary { cursor: pointer; font-weight: 600; }
   .receiver-metrics { grid-template-columns: 1fr; }
   .role-card { padding: 1.4rem; }
 }
+
+/* Final product polish: readable records, responsive controls and keyboard access. */
+.site-shell { line-height: 1.55; }
+.site-shell .btn, .site-shell button { min-height: 40px; }
+.site-shell a:focus-visible, .site-shell [tabindex]:focus-visible {
+  outline: 3px solid #00685f; outline-offset: 3px;
+}
+.site-shell main:focus { outline: none; }
+.site-shell .primary:not(:disabled):hover { background: #005249; color: white; }
+.site-shell .primary:focus-visible, .workflow a:focus-visible { outline-color: #aa7c38; }
+.site-shell .side-account code { background: #f0ede4; padding: .5rem; border-radius: 6px; }
+.site-shell .dataset-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); }
+.dataset-card { display: flex; flex-direction: column; min-width: 0; gap: .45rem; }
+.dataset-card h3 { font-family: Georgia, serif; font-size: 1.45rem; margin-bottom: 0; }
+.dataset-card p { margin: 0 0 .45rem; }
+.dataset-card .dataset-version { font-size: .8rem; color: var(--green); font-weight: 650; }
+.dataset-meta { display: grid; gap: .85rem; margin: .25rem 0 1rem; }
+.dataset-meta dt { font-weight: 650; font-size: .82rem; color: var(--muted); }
+.dataset-meta dd { margin: .15rem 0 0; font-size: .9rem; }
+.dataset-card details { margin-top: auto; border-top: 1px solid var(--line); padding-top: .75rem; }
+.dataset-card details code { display: block; margin-top: .6rem; font-size: .8rem; }
+.research-controls { padding: 1rem; border: 1px solid var(--line); border-radius: 10px; background: #fdfcf9; }
+.research-controls label { min-width: 0; max-width: 100%; }
+.research-controls label:first-child { min-width: min(230px,100%); }
+.research-controls button { margin: 0; }
+.research-list { grid-template-columns: repeat(2,minmax(0,1fr)); max-width: none; align-items: stretch; }
+.research-card { display: flex; flex-direction: column; gap: .4rem; }
+.research-card h2 { margin: .3rem 0 0; }
+.research-card p { margin: .25rem 0 .7rem; }
+.publication-meta { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; font-size: .8rem; color: var(--muted); }
+.publication-meta span:first-child { font-weight: 700; color: var(--green); }
+.research-context { border-left: 3px solid #92b6a7; padding: .65rem .85rem; background: #eef4ed; margin: .3rem 0 1rem; }
+.research-context p { margin: .35rem 0 0; font-size: .9rem; }
+.publication-link { margin-top: auto; font-weight: 600; }
+.research-note { max-width: 80ch; }
+.table-scroll:focus-visible { border-radius: 4px; }
+.site-shell .table-scroll { overscroll-behavior-inline: contain; }
+.site-shell td, .site-shell th { overflow-wrap: anywhere; }
+.site-shell .dp-status { display: inline-block; }
+@media (max-width: 900px) {
+  .research-list { grid-template-columns: 1fr; }
+  .admin-layout { grid-template-columns: 1fr; }
+  .admin-sidebar { padding: 1rem 1.3rem; gap: .6rem; }
+  .admin-sidebar nav { display: flex; flex-wrap: wrap; gap: .25rem; }
+  .side-account { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem .8rem; margin-top: 0; }
+  .side-account > strong:first-child { grid-column: 1 / -1; }
+  .side-account > button { width: fit-content; }
+}
+@media (max-width: 520px) {
+  .site-shell .hero h1 { font-size: clamp(2.4rem,10vw,3rem); overflow-wrap: break-word; }
+  .header-inner nav { gap: .5rem 1rem; }
+  .header-actions { gap: .35rem; }
+  .site-shell .header-actions .btn { padding-inline: .75rem; }
+  .research-controls { display: grid; grid-template-columns: minmax(0,1fr); align-items: stretch; }
+  .research-controls label:first-child { min-width: 0; }
+  .research-controls input, .research-controls select { width: 100%; }
+  .site-shell .metrics { grid-template-columns: 1fr; }
+  .side-account { grid-template-columns: 1fr; }
+  .side-account > strong:first-child { grid-column: auto; }
+  .site-shell button, .site-shell .btn { min-height: 44px; }
+  .site-shell .dp-card-heading { padding: .8rem; }
+  .login-body { padding: 1.25rem; }
+}

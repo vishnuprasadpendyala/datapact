@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from './navigation.js';
+import { publications, publicationTopics, searchPublications, type PublicationOrder } from './research.js';
 
 const steps = [
-  ['Register a dataset', 'The institution records a dataset version and its fingerprint.'],
+  ['Register a dataset', 'The Sender registers a dataset version and its fingerprint.'],
   ['Submit a request', 'The receiver specifies their purpose and requested access period.'],
-  ['Review & approve', 'The institution assesses the request and records its decision.'],
+  ['Review & approve', 'The Sender assesses the request and records a decision.'],
   ['Create & accept', 'Wallets record the agreement and acceptance on the blockchain.'],
   ['View research data', 'The backend checks permission before each read-only page.'],
 ];
@@ -15,9 +16,9 @@ export function Home() {
       <div>
         <p className="eyebrow">Research data sharing</p>
         <h1>Share research data under agreed terms.</h1>
-        <p className="lead">Connect senders and receivers through transparent access agreements, verified records and controlled access to research data.</p>
+        <p className="lead">Manage requests, record access agreements on Ethereum and share research data through a controlled, read-only viewer.</p>
         <div className="actions"><Link to="/dashboard" className="btn primary">Sender</Link><Link to="/receiver" className="btn">Receiver</Link></div>
-        <p className="muted">An academic research prototype using public, non-personal datasets in its demonstration.</p>
+        <p className="muted">Explore published datasets on climate, electricity access and air transport.</p>
       </div>
       <section className="workflow">
         <h2>How sharing works</h2>
@@ -43,22 +44,30 @@ export function About() {
   </article>;
 }
 
-const research = [
-  { topic: 'Blockchain', year: '2018', title: 'Do You Need a Blockchain?', authors: 'Karl Wüst and Arthur Gervais', venue: 'Crypto Valley Conference on Blockchain Technology', detail: 'A method for deciding whether blockchain is appropriate for a use case, including comparisons with conventional trusted systems.', relevance: 'Frames the trade-off between independent verification and institutional trust.', url: 'https://doi.org/10.1109/CVCBT.2018.00011' },
-  { topic: 'Smart contracts', year: '2018', title: 'Enforceable Data Sharing Agreements Using Smart Contracts', authors: 'Kevin Liu, Harsh Desai, Lalana Kagal and Murat Kantarcioglu', venue: 'arXiv preprint', detail: 'Proposes a framework for representing data-sharing agreement parameters in smart contracts and managing their enforcement.', relevance: 'Provides context for recording agreed terms; DataPact does not implement the paper’s punishment mechanism.', url: 'https://arxiv.org/abs/1804.10645' },
-  { topic: 'Data governance', year: '2016', title: 'The FAIR Guiding Principles for scientific data management and stewardship', authors: 'Mark D. Wilkinson et al.', venue: 'Scientific Data', detail: 'Introduces principles for making research data findable, accessible, interoperable and reusable.', relevance: 'Supports the use of descriptive dataset metadata and provenance; FAIR does not mean unrestricted access.', url: 'https://doi.org/10.1038/sdata.2016.18' },
-];
-
 export function Research() {
   const [query, setQuery] = useState('');
   const [topic, setTopic] = useState('All topics');
-  const results = research.filter(r => (topic === 'All topics' || r.topic === topic) && [r.title,r.authors,r.topic,r.detail].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  const [order, setOrder] = useState<PublicationOrder>('relevance');
+  const results = searchPublications(query, topic, order);
+  const reset = () => { setQuery(''); setTopic('All topics'); setOrder('relevance'); };
   return <div className="public-wrap research">
-    <h1>Research & insights</h1><p className="lead">Explore the published literature behind responsible research data sharing, smart contracts and independent verification.</p>
-    <div className="research-controls"><label>Search articles<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Title, author or keyword" /></label><label>Topic<select value={topic} onChange={e => setTopic(e.target.value)}>{['All topics', ...research.map(r => r.topic)].map(t => <option key={t}>{t}</option>)}</select></label></div>
-    <p className="muted">{results.length} of {research.length} curated references · Links open the original publication.</p>
-    <div className="research-list">{results.map(r => <article className="panel" key={r.title}><p className="eyebrow">{r.topic} · {r.year}</p><h2>{r.title}</h2><p className="muted">{r.authors} · {r.venue}</p><p>{r.detail}</p><p><strong>Relevance to DataPact:</strong> {r.relevance}</p><a href={r.url} target="_blank" rel="noreferrer">Read original article ↗</a></article>)}</div>
-    {!results.length && <p>No articles match these filters.</p>}
+    <h1>Research &amp; insights</h1>
+    <p className="lead">Explore the literature behind research data governance, verifiable records and smart contracts.</p>
+    <div className="research-controls">
+      <label>Search publications<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Title, author or keyword" /></label>
+      <label>Topic<select value={topic} onChange={e => setTopic(e.target.value)}>{['All topics', ...publicationTopics].map(t => <option key={t}>{t}</option>)}</select></label>
+      <label>Sort by<select value={order} onChange={e => setOrder(e.target.value as PublicationOrder)}><option value="relevance">Curated order</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
+      <button onClick={reset}>Reset filters</button>
+    </div>
+    <p className="muted" role="status">{results.length} of {publications.length} curated publications · Original source links open in a new tab.</p>
+    <div className="research-list">{results.map(r => <article className="panel research-card" key={r.url}>
+      <div className="publication-meta"><span>{r.topic}</span><span>{r.year} · {r.kind}</span></div>
+      <h2>{r.title}</h2><p className="muted">{r.authors} · {r.venue}</p>
+      <p>{r.detail}</p><div className="research-context"><strong>Relevance to DataPact</strong><p>{r.relevance}</p></div>
+      <a className="publication-link" href={r.url} target="_blank" rel="noreferrer" aria-label={'Read ' + r.title + ' (opens in a new tab)'}>Read original publication ↗</a>
+    </article>)}</div>
+    {!results.length && <section className="panel"><h2>No matching publications</h2><p>Try a different search or topic.</p><button onClick={reset}>Show all publications</button></section>}
+    <p className="muted research-note">This is a selected bibliography, not a live search of scholarly databases. Relevance notes describe how the work relates to DataPact; they are not claims of endorsement or implemented features.</p>
   </div>;
 }
 

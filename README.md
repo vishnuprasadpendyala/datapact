@@ -79,21 +79,25 @@ In a separate terminal, start the frontend:
 
     npm run dev:web
 
-Open http://127.0.0.1:5173.
+Open http://127.0.0.1:5173. Choose Sender or Receiver and authenticate
+with the matching configured wallet. Use Switch wallet / role to end
+the current session before changing accounts. Research & insights is a
+curated bibliography with links to the original publications.
 
 ## Testing
 
     npm run build
     npm test
     npm run test -w blockchain
-    npx --no-install vitest run frontend/src/session.test.ts frontend/src/commitment.test.ts
+    npx --no-install vitest run frontend/src/session.test.ts frontend/src/commitment.test.ts frontend/src/workspace-routes.test.ts frontend/src/research.test.ts
     npx --no-install tsc --noEmit -p blockchain/tsconfig.json
 
 ## Documentation
 
 Implementation, deployment and evaluation evidence are available
 under docs/sprint-2/. See [architecture](docs/architecture.md),
-[user manual](docs/user-manual.md), and [review corrections](docs/refinement/review-corrections.md).
+[user manual](docs/user-manual.md), [review corrections](docs/refinement/review-corrections.md),
+and [final product polish](docs/refinement/PRF-04.md).
 
 ## Licence
 

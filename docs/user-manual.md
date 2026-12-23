@@ -37,6 +37,18 @@ academic research prototype, not a production hosting service.
    expiry or session changes.
 5. Sign out when finished. Do not share session tokens or wallet secrets.
 
+## Research & insights
+
+Browse the selected literature without signing in. Search by title, author,
+topic or publication year; filter by topic or sort by year. The source links
+open the publishers’ or preprint servers’ original pages. Relevance notes
+compare the work to DataPact without implying endorsement or implementation
+of the cited systems.
+
+For registered datasets, the catalogue shows available coverage, source,
+licence, version and SHA-256 fingerprint. The source links are independent
+of DataPact’s protected viewer; public data remains public at its source.
+
 ## Switching roles
 
 The Sender and Receiver dashboards have separate entry points and navigation.

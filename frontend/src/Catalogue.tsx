@@ -10,15 +10,18 @@ export function Catalogue({ datasets }: {
   datasets: Dataset[];
 }) {
   return <section>
-    <h2>Catalogue</h2>
-    {!datasets.length && <p>No datasets registered yet.</p>}
+    <h2>Dataset catalogue</h2>
+    {!datasets.length && <div className="panel"><p>No datasets are registered yet.</p></div>}
     <div className="dataset-grid">{datasets.map(d => <article className="panel dataset-card" key={d.id}>
       <h3>{d.title}</h3>
+      <p className="dataset-version">{d.version === 'public-1' ? 'Public research dataset' : 'Synthetic test fixture'} · Version {d.version}</p>
       {d.description && <p>{d.description}</p>}
-      {d.coverage && <p>{d.coverage}</p>}
-      {d.sourceUrl && <p>Source: <a href={d.sourceUrl} target="_blank" rel="noreferrer">{d.source}</a></p>}
-      {d.licenseUrl && <p>Licence: <a href={d.licenseUrl} target="_blank" rel="noreferrer">{d.license}</a></p>}
-      <p className="muted">{d.version === 'public-1' ? 'Public research dataset' : 'Synthetic test fixture'} · Version {d.version}</p><details><summary>Dataset fingerprint</summary><code>{d.digest}</code></details>
+      <dl className="dataset-meta">
+        {d.coverage && <div><dt>Coverage</dt><dd>{d.coverage}</dd></div>}
+        {d.sourceUrl && <div><dt>Source</dt><dd><a href={d.sourceUrl} target="_blank" rel="noreferrer">{d.source ?? 'Original source'} ↗</a></dd></div>}
+        {d.licenseUrl && <div><dt>Licence</dt><dd><a href={d.licenseUrl} target="_blank" rel="noreferrer">{d.license ?? 'Licence terms'} ↗</a></dd></div>}
+      </dl>
+      <details><summary>Dataset fingerprint (SHA-256)</summary><code>{d.digest}</code></details>
     </article>)}</div>
   </section>;
 }
@@ -33,7 +36,7 @@ export function DatasetRegistration({ api, run, refresh }: {
   useEffect(() => { void run(load)(); }, []);
   return <section className="panel">
     <h2>Register research datasets</h2>
-    <p>Only the three prepared files may be registered. Existing dataset versions cannot be overwritten.</p>
+    <p>Register available datasets. Existing versions cannot be overwritten.</p>
     <button disabled={busy} onClick={run(load)}>Refresh registration options</button>
     <div className="actions">{options.map(d => <button
       key={d.id}

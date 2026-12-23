@@ -88,7 +88,7 @@ function RoleSelection({ auth }: { auth: ReturnType<typeof useAuthentication> })
 function SignIn({ role, auth }: { role: Session['role']; auth: ReturnType<typeof useAuthentication> }) {
   const name = roleName(role);
   return <div className="public-wrap sign-in"><section className="panel login-panel">
-    <div className="login-title"><h1>{name} sign-in</h1><p>{name} dashboard</p></div>
+    <div className="login-title"><h1>{name} sign-in</h1></div>
     <div className="login-body">
       {auth.session ? <>
         <p>You are signed in as {roleName(auth.session.role)}. Sign out and select your {name} wallet in MetaMask to continue here.</p>
@@ -165,7 +165,7 @@ function ReceiverOverview({ api }: { api: Api }) {
       <p className="muted">Application counts cover the latest page (up to 20). Approval alone does not grant access.</p>
       <section className="panel"><h2>Recent applications</h2>
         {!data.applications.length ? <p>You have not submitted any applications.</p> :
-          <div className="table-scroll"><table><thead><tr><th>Dataset</th><th>Status</th></tr></thead><tbody>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Recent applications"><table><thead><tr><th>Dataset</th><th>Status</th></tr></thead><tbody>
             {data.applications.map(a => <tr key={a.id}><td>{data.datasets.find(d => d.id === a.dataset)?.title ?? a.dataset}</td><td><span className={'dp-status dp-status-' + a.status}>{a.status}</span></td></tr>)}
           </tbody></table></div>}
         <Link to="/receiver/applications">View all applications →</Link>
@@ -181,6 +181,14 @@ function ReceiverOverview({ api }: { api: Api }) {
 function Site() {
   const auth = useAuthentication();
   const { path } = useNavigation();
+  const mainRef = useRef<HTMLElement>(null);
+  const previousPath = useRef(path);
+  useEffect(() => {
+    if (previousPath.current !== path) {
+      previousPath.current = path;
+      mainRef.current?.focus({ preventScroll: true });
+    }
+  }, [path]);
   const route = workspaceRoute(path);
   const publicTitles: Record<string, string> = { '/': 'Research data sharing', '/sign-in': 'Choose your role', '/about': 'About', '/research': 'Research & insights', '/help': 'Help', '/support': 'Support' };
   useEffect(() => { document.title = (route ? roleName(route.role) + ' · ' + route.title : publicTitles[path] ?? 'Page not found') + ' | DataPact'; }, [path]);
@@ -207,8 +215,8 @@ function Site() {
       <nav aria-label="Main navigation"><Link to="/about">About</Link><Link to="/research">Research &amp; insights</Link><Link to="/help">Help</Link><Link to="/support">Support</Link></nav>
       <div className="header-actions">{auth.session ? <><Link to={dashboardFor(auth.session.role)} className="btn primary">{roleName(auth.session.role)} dashboard</Link><Link to="/sign-in">Switch role</Link></> : <Link to="/sign-in" className="btn primary">Sign in</Link>}{auth.session && <button onClick={auth.clear}>Sign out</button>}</div>
     </div></header>
-    <main id="main-content">{body}</main>
-    <footer><Link to="/" className="brand">datapact.</Link><span>Research prototype · Controlled read-only access</span><Link to="/help">Help &amp; guidance</Link></footer>
+    <main id="main-content" ref={mainRef} tabIndex={-1}>{body}</main>
+    <footer><Link to="/" className="brand">datapact.</Link><span>Research data access management</span><Link to="/help">Help &amp; guidance</Link></footer>
   </div>;
 }
 export function App() { return <NavigationProvider><Site/></NavigationProvider>; }

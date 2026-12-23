@@ -31,7 +31,7 @@ export function AgreementEvidence({ api, id }: { api: Api; id: string }) {
       {!data.decisions.length && <p>No decisions on this page.</p>}
       <ul>{data.decisions.map((r, i) => <li key={i}>{r.decision} · {new Date(r.reviewed_at * 1000).toISOString()}</li>)}</ul>
       <h4>Page releases</h4>
-      {!data.releases.length ? <p>No releases on this page.</p> : <div className="table-scroll"><table><thead><tr><th>Dataset/version</th><th>Offset</th><th>Rows</th><th>Time (UTC)</th></tr></thead><tbody>
+      {!data.releases.length ? <p>No releases on this page.</p> : <div className="table-scroll" tabIndex={0} role="region" aria-label="Page release records"><table><thead><tr><th>Dataset/version</th><th>Offset</th><th>Rows</th><th>Time (UTC)</th></tr></thead><tbody>
         {data.releases.map((r, i) => <tr key={i}><td>{r.dataset} · {r.version}</td><td>{r.offset}</td><td>{r.row_count}</td><td>{new Date(r.released_at * 1000).toISOString()}</td></tr>)}
       </tbody></table></div>}
       <div className="actions"><button disabled={busy || data.offset === 0} onClick={() => void load(Math.max(0, data.offset - 20))}>Previous</button><span>Page {Math.floor(data.offset / 20) + 1}</span><button disabled={busy || (data.decisions.length < 20 && data.offset + data.releases.length >= data.totals.pages)} onClick={() => void load(data.offset + 20)}>Next</button></div>
