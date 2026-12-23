@@ -146,3 +146,18 @@ summary { cursor: pointer; font-weight: 600; }
 .research-list { grid-template-columns: 1fr; max-width: 920px; }
 .research-list .panel { margin: 0; }
 .panel, .site-shell .feature-card, .site-shell .metric { background: #fdfcf9; }
+
+.role-selection { max-width: 860px; min-height: 65vh; }
+.role-grid { margin: 2rem 0 1rem; }
+.role-card { display: flex; flex-direction: column; align-items: flex-start; padding: 2rem; }
+.role-card p { flex: 1; line-height: 1.65; }
+.role-card .btn { margin-top: 1rem; }
+.receiver-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); margin-bottom: 1rem; }
+.side-account code { overflow-wrap: anywhere; font-size: .75rem; }
+.side-account strong { overflow-wrap: anywhere; }
+@media (max-width: 730px) {
+  .side-account { display: grid; margin: 0; gap: .35rem; }
+  .side-account button { width: fit-content; }
+  .receiver-metrics { grid-template-columns: 1fr; }
+  .role-card { padding: 1.4rem; }
+}

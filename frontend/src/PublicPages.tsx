@@ -3,7 +3,7 @@ import { Link } from './navigation.js';
 
 const steps = [
   ['Register a dataset', 'The institution records a dataset version and its fingerprint.'],
-  ['Submit a request', 'The researcher specifies their purpose and requested access period.'],
+  ['Submit a request', 'The receiver specifies their purpose and requested access period.'],
   ['Review & approve', 'The institution assesses the request and records its decision.'],
   ['Create & accept', 'Wallets record the agreement and acceptance on the blockchain.'],
   ['View research data', 'The backend checks permission before each read-only page.'],
@@ -15,8 +15,8 @@ export function Home() {
       <div>
         <p className="eyebrow">Research data sharing</p>
         <h1>Share research data under agreed terms.</h1>
-        <p className="lead">Connect researchers and institutions through transparent access agreements, verified records and controlled access to research data.</p>
-        <div className="actions"><Link to="/repository" className="btn primary">Explore datasets →</Link><Link to="/agreements" className="btn">My agreements</Link></div>
+        <p className="lead">Connect senders and receivers through transparent access agreements, verified records and controlled access to research data.</p>
+        <div className="actions"><Link to="/dashboard" className="btn primary">Sender</Link><Link to="/receiver" className="btn">Receiver</Link></div>
         <p className="muted">An academic research prototype using public, non-personal datasets in its demonstration.</p>
       </div>
       <section className="workflow">
@@ -65,9 +65,9 @@ export function Research() {
 export function Help() {
   return <article className="reading public-wrap">
     <h1>Help centre</h1><p className="lead">Get started with DataPact.</p>
-    <h2>For researchers</h2><ol><li>Open the <Link to="/repository">research repository</Link> and authenticate with the designated receiver wallet in MetaMask.</li><li>Choose a registered dataset and submit a research purpose and access duration.</li><li>Open <Link to="/agreements">My agreements</Link> after approval, refresh blockchain state, review the exact terms and accept the agreement in your wallet.</li><li>Check effective permission and view the protected dataset in pages.</li></ol>
-    <h2>For administrators</h2><ol><li>Sign in using the configured institutional sender wallet.</li><li>Register the prepared datasets, open an application and complete its privacy assessment.</li><li>After approval, open Agreements, refresh blockchain state and create the agreement.</li><li>Withdraw institutional approval or revoke an on-chain agreement when future sharing should end.</li></ol>
-    <h2>Troubleshooting</h2><details><summary>Authentication fails</summary><p>Check that MetaMask is installed and unlocked, the correct wallet is selected, and the backend is running. Wallet or network changes invalidate the session.</p></details><details><summary>Agreement not found or network error</summary><p>Use the configured chain and wallet. Refresh the agreement state. Do not retry a submitted transaction until its outcome is known.</p></details><details><summary>Access denied</summary><p>Access requires a valid approval, matching terms and dataset fingerprints, acceptance and an unexpired, unrevoked agreement. A failed verification denies access.</p></details>
+    <h2>For receivers</h2><ol><li>Open the <Link to="/receiver">Receiver dashboard</Link> and sign in with your receiver wallet in MetaMask. Choose Explore datasets.</li><li>Choose a registered dataset and submit a research purpose and access duration.</li><li>Open <Link to="/receiver/agreements">My agreements</Link> after approval, refresh blockchain state, review the exact terms and accept the agreement in your wallet.</li><li>Check effective permission and view the protected dataset in pages.</li></ol>
+    <h2>For senders</h2><ol><li>Open the <Link to="/dashboard">Sender dashboard</Link> and sign in with your sender wallet.</li><li>Register the prepared datasets, open an application and complete its privacy assessment.</li><li>After approval, open Agreements, refresh blockchain state and create the agreement.</li><li>Withdraw institutional approval or revoke an on-chain agreement when future sharing should end.</li></ol>
+    <h2>Troubleshooting</h2><details><summary>Authentication fails</summary><p>Check that MetaMask is installed and unlocked, the correct wallet is selected, and the backend is running. Wallet or network changes invalidate the session. Use Switch wallet / role, select the other account in MetaMask and sign in again. For simultaneous sessions, use separate browser profiles with their own wallets.</p></details><details><summary>Agreement not found or network error</summary><p>Use the configured chain and wallet. Refresh the agreement state. Do not retry a submitted transaction until its outcome is known.</p></details><details><summary>Access denied</summary><p>Access requires a valid approval, matching terms and dataset fingerprints, acceptance and an unexpired, unrevoked agreement. A failed verification denies access.</p></details>
     <Link to="/support">More support →</Link>
   </article>;
 }

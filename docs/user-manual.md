@@ -7,9 +7,9 @@ datasets; use PBI-07 for Sepolia. Retain existing private stores and
 configuration. Use designated test wallets only. The application is an
 academic research prototype, not a production hosting service.
 
-## Administrator
+## Sender
 
-1. Open Admin dashboard and authenticate using the configured sender account.
+1. Choose Sender on the homepage or Sign in page and authenticate with your configured sender wallet.
 2. Open Research repository and register the prepared datasets.
 3. When a receiver submits a request, open Access applications or Privacy
    reviews. Record the assessment without personal information.
@@ -27,7 +27,7 @@ academic research prototype, not a production hosting service.
 
 ## Receiver
 
-1. Open Research repository and authenticate using the designated receiver.
+1. Choose Receiver on the homepage or Sign in page and authenticate with your configured receiver wallet. Open Explore datasets.
 2. Choose a registered dataset and submit a non-personal research purpose
    and duration.
 3. Open My agreements. After approval, inspect the readable terms, refresh
@@ -37,9 +37,18 @@ academic research prototype, not a production hosting service.
    expiry or session changes.
 5. Sign out when finished. Do not share session tokens or wallet secrets.
 
+## Switching roles
+
+The Sender and Receiver dashboards have separate entry points and navigation.
+Use Switch wallet / role, select the other account in MetaMask, choose the
+matching role and sign in. The server verifies the role; choosing a dashboard
+does not assign permissions. Wallet or network changes invalidate the session.
+For simultaneous Sender and Receiver sessions, use separate browser profiles
+with their own selected test wallets.
+
 ## Evidence and troubleshooting
 
-Expand an agreement and choose Load agreement evidence to inspect
+Expand an agreement or use the Receiver Access history page and choose Load agreement evidence to inspect
 institutional decisions and bounded release metadata without data rows.
 Choose Find lifecycle events to retrieve actual registry logs and
 transaction links. The default scans the latest 2,000 blocks; search
