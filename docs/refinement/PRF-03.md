@@ -20,8 +20,12 @@ page, not all records or effective access decisions.
 
 ## Verification
 
-Run the build and existing regression suites, including the new workspace
-routing tests. Manually check the following:
+Recorded PRF-03 baseline: commit 9363916, 23 December 2026. Build and
+TypeScript checks passed; 75 automated tests passed (55 backend, 12
+contract, 8 frontend including all four workspace routing tests).
+A subsequent reviewer reported a complete Sender/Receiver workflow on a
+local simulated wallet, not real MetaMask. The following manual items
+remain to be confirmed on the final revision:
 
 - [ ] Sender and Receiver can reach their own sign-in screens.
 - [ ] Sender wallet cannot enter the Receiver dashboard and vice versa.

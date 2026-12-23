@@ -66,7 +66,7 @@ function AssessmentDetails({ value }: { value?: string | null }) {
 
 function ActionError({ message }: { message: string }) {
   return message ? (
-    <p role="alert" style={{ color: '#b42318', overflowWrap: 'anywhere' }}>
+    <p role="alert">
       {message}
     </p>
   ) : null;
@@ -150,11 +150,12 @@ export function ApplicationForm({ datasets, api, refresh, run }: {
   );
 }
 
-export function ReviewPanel({ application: a, api, refresh, run }: {
+export function ReviewPanel({ application: a, api, refresh, run, onAgreementPage = false }: {
   application: Application;
   api: Api;
   refresh: () => Promise<void>;
   run: Run;
+  onAgreementPage?: boolean;
 }) {
   const [assessment, setAssessment] = useState<Record<string, string>>({});
   const [history, setHistory] = useState<Review[] | null>(null);
@@ -212,7 +213,7 @@ export function ReviewPanel({ application: a, api, refresh, run }: {
 
   return (
     <section aria-busy={busy}>
-      {a.status === 'withdrawn' && <p role="status">Institutional access is blocked. Open <Link to="/dashboard/agreements">Agreements</Link> to verify the on-chain state and revoke if needed.</p>}
+      {a.status === 'withdrawn' && <p role="status">Institutional access is blocked. {onAgreementPage ? 'Check the blockchain agreement below and revoke if needed.' : <>Open <Link to="/dashboard/agreements">Agreements</Link> to verify the on-chain state and revoke if needed.</>}</p>}
       <button disabled={busy} onClick={load(0)}>Review history</button>
       {history !== null && (
         <section>
@@ -225,7 +226,7 @@ export function ReviewPanel({ application: a, api, refresh, run }: {
           </button>
           {history.length === 0 && <p>No reviews on this page.</p>}
           {history.map((r, index) => (
-            <div key={offset + index} style={{ borderTop: '1px solid #ccc', marginTop: 12 }}>
+            <div key={offset + index} style={{ borderTop: '1px solid var(--line)', marginTop: 12 }}>
               <p><strong>{r.decision}</strong> | {new Date(r.reviewed_at * 1000).toISOString()}</p>
               <AssessmentDetails value={r.assessment} />
             </div>
@@ -276,7 +277,7 @@ const termLabels: Record<string, string> = {
   id: 'Agreement ID', dataset: 'Dataset', version: 'Dataset version',
   datasetHash: 'Dataset SHA-256', receiver: 'Receiver wallet',
   chainId: 'Chain ID', contract: 'Registry address', expiry: 'Expiry (Unix seconds / UTC)',
-  purpose: 'Research purpose', conditions: 'Access conditions',
+  purpose: 'Research purpose', conditions: 'Access conditions', commitmentVersion: 'Commitment version',
 };
 
 /** A readable view of the stored terms; the original fingerprinted string is untouched. */
@@ -298,7 +299,7 @@ function AgreementTerms({ value }: { value?: string | null }) {
           {Object.entries(terms).filter(([key]) => key !== 'salt').map(([key, entry]) => {
             const date = key === 'expiry' && typeof entry === 'number'
               ? new Date(entry * 1000) : null;
-            const display = typeof entry === 'string' ? entry : JSON.stringify(entry);
+            const display = key === 'commitmentVersion' && entry === 2 ? '2 (salted terms)' : typeof entry === 'string' ? entry : JSON.stringify(entry);
             return (
               <div key={key}>
                 <dt>{Object.hasOwn(termLabels, key) ? termLabels[key] : key}</dt>
@@ -317,25 +318,25 @@ function AgreementTerms({ value }: { value?: string | null }) {
   );
 }
 
-export function ApplicationList({ applications, session, api, refresh, run, children, showReviews = true, datasetTitles = {} }: {
+export function ApplicationList({ applications, session, api, refresh, run, children, listMode = 'all', datasetTitles = {} }: {
   applications: Application[];
   session: Session;
   api: Api;
   refresh: () => Promise<void>;
   run: Run;
-  children?: (a: Application) => ReactNode;
-  showReviews?: boolean;
+  children?: (a: Application, expanded: boolean) => ReactNode;
+  listMode?: 'all' | 'agreements' | 'pending';
   datasetTitles?: Record<string, string>;
 }) {
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const filters: StatusFilter[] = ['all', ...statuses];
+  const filters: StatusFilter[] = listMode === 'agreements' ? ['all', 'approved', 'withdrawn'] : listMode === 'pending' ? ['all', 'pending'] : ['all', ...statuses];
   const visible = (a: Application) => filter === 'all' || a.status === filter;
   const count = (status: StatusFilter) => status === 'all'
     ? applications.length : applications.filter(a => a.status === status).length;
 
   return (
-    <section className="dp-applications" aria-label="Access applications">
+    <section className="dp-applications" aria-label={listMode === 'agreements' ? 'Agreements' : listMode === 'pending' ? 'Pending privacy reviews' : 'Access applications'}>
       <div className="dp-filters" role="group" aria-label="Filter applications on this page">
         {filters.map(status => (
           <button key={status} type="button" aria-pressed={filter === status}
@@ -363,7 +364,7 @@ export function ApplicationList({ applications, session, api, refresh, run, chil
             </button>
             {/* Keep children mounted while collapsed or filtered, preserving drafts and pending operations. */}
             <div className="dp-card-body" id={`details-${a.id}`} hidden={!expanded}>
-              {session.role === 'sender' && showReviews && (
+              {session.role === 'sender' && (
                 <>
                   {a.assessment && (
                     <details className="dp-recorded">
@@ -371,11 +372,11 @@ export function ApplicationList({ applications, session, api, refresh, run, chil
                       <AssessmentDetails value={a.assessment} />
                     </details>
                   )}
-                  <ReviewPanel application={a} api={api} refresh={refresh} run={run} />
+                  <ReviewPanel onAgreementPage={listMode === 'agreements'} application={a} api={api} refresh={refresh} run={run} />
                 </>
               )}
               <AgreementTerms value={a.terms} />
-              {children?.(a)}
+              {children?.(a, expanded && visible(a))}
             </div>
           </article>
         );

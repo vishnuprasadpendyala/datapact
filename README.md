@@ -82,14 +82,16 @@ In a separate terminal, start the frontend:
 Open http://127.0.0.1:5173. Choose Sender or Receiver and authenticate
 with the matching configured wallet. Use Switch wallet / role to end
 the current session before changing accounts. Research & insights is a
-curated bibliography with links to the original publications.
+curated bibliography with links to the original publications. Use the moon/sun
+button in the header to change appearance; the preference is stored locally
+in the browser independently of authentication.
 
 ## Testing
 
     npm run build
     npm test
     npm run test -w blockchain
-    npx --no-install vitest run frontend/src/session.test.ts frontend/src/commitment.test.ts frontend/src/workspace-routes.test.ts frontend/src/research.test.ts
+    npx --no-install vitest run frontend/src/session.test.ts frontend/src/commitment.test.ts frontend/src/workspace-routes.test.ts frontend/src/research.test.ts frontend/src/theme.test.ts frontend/src/event-window.test.ts
     npx --no-install tsc --noEmit -p blockchain/tsconfig.json
 
 ## Documentation

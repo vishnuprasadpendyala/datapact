@@ -1,6 +1,6 @@
 /* Scoped dashboard presentation; no changes to permission logic. */
 .datapact-dashboard {
-  color: #172033;
+  color: var(--ink);
   line-height: 1.5;
 }
 .datapact-dashboard button, .datapact-dashboard input,
@@ -9,10 +9,10 @@
 }
 .datapact-dashboard button {
   padding: .4rem .7rem;
-  border: 1px solid #aeb9ca;
+  border: 1px solid var(--control-line);
   border-radius: 6px;
-  background: #fff;
-  color: #172033;
+  background: var(--surface);
+  color: var(--ink);
   cursor: pointer;
   margin: .15rem 0;
 }
@@ -21,14 +21,14 @@
   cursor: not-allowed;
 }
 .datapact-dashboard button:focus-visible, .datapact-dashboard summary:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .datapact-dashboard code {
   overflow-wrap: anywhere;
 }
 .dp-apply {
-  border: 1px solid #d6deea;
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 1rem;
   margin-block: 1rem;
@@ -51,20 +51,20 @@
   gap: .45rem;
 }
 .dp-filters button[aria-pressed=true] {
-  background: #1d3657;
-  color: #fff;
-  border-color: #1d3657;
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
 }
 .dp-muted {
-  color: #526175;
+  color: var(--muted);
   font-size: .85rem;
 }
 .dp-card {
-  border: 1px solid #d6deea;
+  border: 1px solid var(--line);
   border-radius: 10px;
   margin-block: .7rem;
   overflow-wrap: anywhere;
-  background: #fff;
+  background: var(--surface);
 }
 .dp-card[hidden], .dp-card-body[hidden] {
   display: none;
@@ -81,7 +81,7 @@
   border-radius: 10px;
 }
 .dp-card-heading:hover {
-  background: #f3f6fa;
+  background: var(--hover);
 }
 .dp-card-description {
   flex: 1;
@@ -94,7 +94,7 @@
   font-size: 1.05rem;
 }
 .dp-purpose {
-  color: #34445a;
+  color: var(--muted);
   font-size: .94rem;
 }
 .dp-status {
@@ -102,24 +102,24 @@
   font-size: .83rem;
   border-radius: 999px;
   padding: .25rem .65rem;
-  background: #edf1f6;
-  color: #3c485b;
+  background: var(--neutral-bg);
+  color: var(--neutral-text);
 }
 .dp-status-pending {
-  background: #fff1d2;
-  color: #794400;
+  background: var(--warning-bg);
+  color: var(--warning-text);
 }
 .dp-status-approved {
-  background: #e2f5e9;
-  color: #14532d;
+  background: var(--success-bg);
+  color: var(--success-text);
 }
 .dp-status-rejected {
-  background: #fce8e7;
-  color: #8d2922;
+  background: var(--danger-bg);
+  color: var(--danger-text);
 }
 .dp-card-body {
   padding: 1rem;
-  border-top: 1px solid #d6deea;
+  border-top: 1px solid var(--line);
 }
 .dp-card-body textarea {
   display: block;
@@ -128,7 +128,7 @@
   min-height: 4rem;
   margin: .3rem 0 .75rem;
   padding: .5rem;
-  border: 1px solid #aeb9ca;
+  border: 1px solid var(--control-line);
   border-radius: 6px;
 }
 .dp-card-body summary {
@@ -136,8 +136,8 @@
   font-weight: 600;
 }
 .dp-recorded, .dp-terms {
-  background: #f5f7fb;
-  border: 1px solid #d6deea;
+  background: var(--subtle);
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: .8rem;
   margin-block: .8rem;
@@ -150,7 +150,7 @@
 .dp-term-grid dt {
   font-weight: 600;
   font-size: .85rem;
-  color: #526175;
+  color: var(--muted);
 }
 .dp-term-grid dd {
   margin: .2rem 0 0;

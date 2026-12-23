@@ -10,6 +10,7 @@ import { Home, About, Research, Help, Support } from './PublicPages.js';
 import { Overview, Releases, ContractOverview } from './Admin.js';
 import { AgreementEvidence } from './AgreementEvidence.js';
 import { senderPages, receiverPages, workspaceRoute, canEnterWorkspace, dashboardFor, roleName } from './workspace-routes.js';
+import { ThemeToggle } from './ThemeToggle.js';
 import './site.css';
 
 function Workspace({ session, api, assertSession, mode }: {
@@ -33,7 +34,7 @@ function Workspace({ session, api, assertSession, mode }: {
       const [d, a] = await Promise.all([
         api<Dataset[]>('datasets'),
         mode === 'repository' ? Promise.resolve([] as Application[]) :
-          api<Application[]>('applications?offset=' + page + (mode === 'agreements' ? '&view=agreements' : '')),
+          api<Application[]>('applications?offset=' + page + (mode === 'agreements' ? '&view=agreements' : mode === 'reviews' ? '&view=pending' : '')),
       ]);
       if (n === seq.current) { setDatasets(d); setApplications(a); setOffset(page); }
     } finally { if (n === seq.current) setLoading(false); }
@@ -43,7 +44,7 @@ function Workspace({ session, api, assertSession, mode }: {
     return () => { seq.current++; };
   }, []);
   return <>
-    <div className="toolbar"><span className="muted">{mode === 'repository' ? 'Registered dataset metadata and source information' : 'Institutional application and agreement records'}</span><button disabled={loading} onClick={run(() => refresh(offset))}>Refresh</button></div>
+    <div className="toolbar"><span className="muted">{mode === 'repository' ? 'Registered dataset metadata and source information' : mode === 'reviews' ? 'Pending requests awaiting privacy assessment' : 'Application and agreement records'}</span><button disabled={loading} onClick={run(() => refresh(offset))}>Refresh</button></div>
     {message && <p role="alert">{message}</p>}
     {loading && <p role="status">Refreshing records…</p>}
     {mode === 'repository' ? <>
@@ -54,10 +55,10 @@ function Workspace({ session, api, assertSession, mode }: {
     </> : <>
       <div className="actions"><button disabled={loading || offset === 0} onClick={run(() => refresh(Math.max(0, offset - 20)))}>Previous</button><span>Page {Math.floor(offset / 20) + 1} · Up to 20 records</span><button disabled={loading || applications.length < 20} onClick={run(() => refresh(offset + 20))}>Next</button></div>
       <ApplicationList applications={applications} session={session} api={api} refresh={() => refresh(offset)} run={run}
-        showReviews={mode !== 'agreements' || session.role === 'sender'} datasetTitles={Object.fromEntries(datasets.map(d => [d.id, d.title]))}>
-        {a => mode === 'history' ? <AgreementEvidence api={api} id={a.id}/> : mode === 'agreements' && (a.status === 'approved' || a.status === 'withdrawn') && (
+        listMode={mode === 'agreements' ? 'agreements' : mode === 'reviews' ? 'pending' : 'all'} datasetTitles={Object.fromEntries(datasets.map(d => [d.id, d.title]))}>
+        {(a, expanded) => mode === 'history' ? <AgreementEvidence api={api} id={a.id}/> : mode === 'agreements' && (a.status === 'approved' || a.status === 'withdrawn') && (
           <div key={a.id + ':' + a.status + ':' + a.binding}>
-            <AgreementPanel application={a} session={session} api={api} assertSession={assertSession} refresh={() => refresh(offset)} />
+            <AgreementPanel active={expanded} application={a} session={session} api={api} assertSession={assertSession} refresh={() => refresh(offset)} />
             {session.role === 'receiver' && a.status === 'approved' && <DatasetViewer application={a} api={api} />}
           </div>
         )}
@@ -213,10 +214,10 @@ function Site() {
     <a className="skip" href="#main-content">Skip to content</a>
     <header className="site-header"><div className="header-inner"><Link to="/" className="brand"><span className="brand-mark">D</span>datapact<span className="brand-dot">.</span></Link>
       <nav aria-label="Main navigation"><Link to="/about">About</Link><Link to="/research">Research &amp; insights</Link><Link to="/help">Help</Link><Link to="/support">Support</Link></nav>
-      <div className="header-actions">{auth.session ? <><Link to={dashboardFor(auth.session.role)} className="btn primary">{roleName(auth.session.role)} dashboard</Link><Link to="/sign-in">Switch role</Link></> : <Link to="/sign-in" className="btn primary">Sign in</Link>}{auth.session && <button onClick={auth.clear}>Sign out</button>}</div>
+      <div className="header-actions"><ThemeToggle/>{auth.session ? <><Link to={dashboardFor(auth.session.role)} className="btn primary">{roleName(auth.session.role)} dashboard</Link><Link to="/sign-in">Switch role</Link></> : <Link to="/sign-in" className="btn primary">Sign in</Link>}{auth.session && <button onClick={auth.clear}>Sign out</button>}</div>
     </div></header>
     <main id="main-content" ref={mainRef} tabIndex={-1}>{body}</main>
-    <footer><Link to="/" className="brand">datapact.</Link><span>Research data access management</span><Link to="/help">Help &amp; guidance</Link></footer>
+    <footer><Link to="/" className="brand">datapact.</Link><span>Research data access management · Research prototype</span><Link to="/help">Help &amp; guidance</Link></footer>
   </div>;
 }
 export function App() { return <NavigationProvider><Site/></NavigationProvider>; }

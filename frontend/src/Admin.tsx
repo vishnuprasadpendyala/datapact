@@ -21,7 +21,9 @@ export function Overview({ api }: { api: Api }) {
   async function load() {
     setBusy(true); setError(''); setData(null);
     try {
-      const [summary, catalogue, config] = await Promise.all([api<Summary>('admin/summary'), api<Dataset[]>('datasets'), api<Deployment>('config')]);
+      const [summary, catalogue, config] = await Promise.all([api<Summary>('admin/summary').catch(e => {
+        throw Error(String(e).includes('404') ? 'Sender summary endpoint unavailable (HTTP 404). Restart the backend from the current DataPact revision and sign in again.' : 'Sender summary: ' + String(e));
+      }), api<Dataset[]>('datasets'), api<Deployment>('config')]);
       setData(summary); setDatasets(catalogue); setDeployment(config);
     }
     catch (e) { setError(String(e)); }
@@ -72,7 +74,7 @@ export function Releases({ api }: { api: Api }) {
     <div className="toolbar"><p>Recorded page disclosures, most recent first. These institution-controlled records are not on-chain events.</p><button disabled={busy} onClick={() => void load(offset)}>Refresh</button></div>
     {error && <p role="alert">{error}</p>}{busy && <p>Loading…</p>}
     {!busy && !error && !rows.length && <p>No release records on this page.</p>}
-    {rows.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label="Repository records"><table><thead><tr>{['Released (UTC)','Dataset','Agreement','Receiver','Offset','Rows'].map(t => <th key={t} scope="col">{t}</th>)}</tr></thead><tbody>{rows.map(r => <tr key={r.id}><td>{new Date(r.released_at * 1000).toISOString()}</td><td>{r.dataset} · {r.version}</td><td><code>{r.agreement}</code></td><td><code>{r.receiver}</code></td><td>{r.offset}</td><td>{r.row_count}</td></tr>)}</tbody></table></div>}
+    {rows.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label="Access records"><table className="access-records-table"><thead><tr>{['Released (UTC)','Dataset','Agreement','Receiver','Offset','Rows'].map(t => <th key={t} scope="col">{t}</th>)}</tr></thead><tbody>{rows.map(r => <tr key={r.id}><td>{new Date(r.released_at * 1000).toISOString()}</td><td>{r.dataset} · {r.version}</td><td><code>{r.agreement}</code></td><td><code>{r.receiver}</code></td><td>{r.offset}</td><td>{r.row_count}</td></tr>)}</tbody></table></div>}
     <div className="actions"><button disabled={busy || offset === 0} onClick={() => void load(Math.max(0, offset - 20))}>Previous</button><span>Page {offset / 20 + 1}</span><button disabled={busy || rows.length < 20} onClick={() => void load(offset + 20)}>Next</button></div>
   </section>;
 }

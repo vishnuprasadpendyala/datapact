@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BrowserProvider, Contract, Interface, ZeroAddress, getAddress, isError, sha256, toUtf8Bytes } from 'ethers';
 import { walletProvider } from './useAuthentication.js';
 import { AgreementEvidence } from './AgreementEvidence.js';
 import { approvedBinding, type Deployment } from './commitment.js';
 import type { Api, Application, Dataset, Session } from './types.js';
+import { approvalStart, approvalTime, eventWindow } from './event-window.js';
 
 type Snapshot = { exists: boolean; accepted: boolean; revoked: boolean; expired: boolean; matches: boolean };
 type Action = 'create' | 'accept' | 'revoke';
@@ -36,7 +37,8 @@ function message(error: unknown) {
  * @remarks The displayed blockchain snapshot guides UI actions but is not an
  * authorisation decision. Only the backend decides effective repository access.
  */
-export function AgreementPanel({ application, session, api, assertSession, refresh }: {
+export function AgreementPanel({ active, application, session, api, assertSession, refresh }: {
+  active: boolean;
   application: Application;
   session: Session;
   api: Api;
@@ -52,7 +54,7 @@ export function AgreementPanel({ application, session, api, assertSession, refre
   const [permission, setPermission] = useState('');
   const [consent, setConsent] = useState(false);
   const [scanEnd, setScanEnd] = useState('');
-  const [eventHistory, setEventHistory] = useState<{ start: number; end: number; chainId: number; events: { name: string; hash: string; block: number; index: number }[] } | null>(null);
+  const [eventHistory, setEventHistory] = useState<{ start: number; end: number; latest: number; chainId: number; events: { name: string; hash: string; block: number; index: number }[] } | null>(null);
   const [eventError, setEventError] = useState('');
   const [explorerRegistry, setExplorerRegistry] = useState('');
 
@@ -123,6 +125,15 @@ export function AgreementPanel({ application, session, api, assertSession, refre
     finally { lock.current = false; setBusy(false); }
   }
 
+  // Only an expanded agreement triggers an automatic read. No signature
+  // request, transaction or repository access occurs during this refresh.
+  function refreshState() {
+    return execute(async () => { setSnapshot(null); setSnapshot((await inspect()).state); });
+  }
+  useEffect(() => {
+    if (active) void refreshState();
+  }, [active]);
+
   function permittedAction(action: Action, a: Application, state: Snapshot) {
     const legacy = JSON.parse(a.terms ?? '{}').commitmentVersion !== 2;
     if (action === 'create') return !legacy && session.role === 'sender' && a.status === 'approved' && !state.exists && !state.expired;
@@ -160,17 +171,30 @@ export function AgreementPanel({ application, session, api, assertSession, refre
 
   // Read durable on-chain events, scoped to this agreement and a bounded block window.
   // Never rely on a locally cached or user-entered transaction hash as verified evidence.
-  function scanEvents(endInput = scanEnd) {
+  function scanEvents(mode: 'approval' | 'latest' | 'end' | 'start', input = '') {
     return execute(async () => {
       setEventHistory(null); setEventError('');
       try {
-        const { config, provider } = await inspect();
+        const { a, b, config, provider } = await inspect();
         setExplorerRegistry(config.chainId === 11155111 ? 'https://sepolia.etherscan.io/address/' + config.contract + '#events' : '');
         const latest = await provider.getBlock('latest');
         if (!latest) throw Error('Latest block unavailable.');
-        const end = endInput.trim() === '' ? latest.number : Number(endInput);
-        if (!Number.isSafeInteger(end) || end < 0 || end > latest.number || (endInput.trim() !== '' && !/^\d+$/.test(endInput.trim()))) throw Error('Enter a valid block number at or below the latest block.');
-        const start = Math.max(0, end - 1999);
+        let bounds: { start: number; end: number };
+        if (mode === 'approval') {
+          const start = await approvalStart(latest, approvalTime(b.expiry, a.duration), async number => {
+            assertSession(session);
+            const block = await provider.getBlock(number);
+            assertSession(session);
+            return block;
+          });
+          bounds = eventWindow(start, latest.number, 'forward');
+        } else if (mode === 'latest') {
+          bounds = eventWindow(latest.number, latest.number, 'backward');
+        } else {
+          if (!/^\d+$/.test(input.trim())) throw Error('Enter a valid block number.');
+          bounds = eventWindow(Number(input), latest.number, mode === 'start' ? 'forward' : 'backward');
+        }
+        const { start, end } = bounds;
         const before = await provider.getBlock(end);
         if (!before?.hash) throw Error('Block reference unavailable.');
         const topics = ['AgreementCreated', 'AgreementAccepted', 'AgreementRevoked'].map(name => registry.getEvent(name)!.topicHash);
@@ -184,10 +208,11 @@ export function AgreementPanel({ application, session, api, assertSession, refre
               log.blockNumber < start || log.blockNumber > end || !fingerprint.test(log.transactionHash)) throw Error('Invalid event response.');
           return { name: event.name, hash: log.transactionHash, block: log.blockNumber, index: log.index };
         }).sort((a, b) => a.block - b.block || a.index - b.index);
-        setEventHistory({ start, end, chainId: config.chainId, events });
+        setEventHistory({ start, end, latest: latest.number, chainId: config.chainId, events });
+        setScanEnd(String(end));
       } catch {
         assertSession(session);
-        setEventError('Event lookup unavailable. Check the wallet, network, block range and RPC limits; inspect the registry on the explorer.');
+        setEventError('Event lookup unavailable. Check the wallet, network and RPC limits. If historical block lookup is unavailable, use Latest events, a known block number or the registry explorer.');
       }
     });
   }
@@ -216,14 +241,14 @@ export function AgreementPanel({ application, session, api, assertSession, refre
   try { legacyTerms = JSON.parse(application.terms ?? '{}').commitmentVersion !== 2; } catch { /* Invalid terms cannot enable actions. */ }
   const stateLabel = !snapshot ? 'Not checked' : !snapshot.exists ? 'Not created' : snapshot.revoked ? 'Revoked' : snapshot.expired ? 'Expired' : snapshot.accepted ? 'Accepted' : 'Created, awaiting acceptance';
   return (
-    <section aria-busy={busy} style={{ borderTop: '1px solid #ccc', marginTop: 16, paddingTop: 12 }}>
+    <section aria-busy={busy} style={{ borderTop: '1px solid var(--line)', marginTop: 16, paddingTop: 12 }}>
       <h3>Blockchain agreement</h3>
-      <p>Institutional approval: <strong>{application.status}</strong> | On-chain state: <strong>{stateLabel}</strong></p>
+      <p>Institutional approval: <strong>{application.status}</strong> | On-chain state: <strong>{busy && !snapshot ? 'Checking…' : stateLabel}</strong></p>
       <p>Agreement ID: <code>{id}</code></p>
       {legacyTerms && <p className="dp-muted">Legacy unsalted commitment. Historical inspection and revocation remain available. Create a new request to use salted terms; new creation and acceptance of legacy terms are disabled in this interface.</p>}
       {session.role === 'sender' && application.status === 'withdrawn' && <p role="status">Institutional access is blocked. {snapshot?.revoked ? 'On-chain revocation is recorded.' : snapshot && !snapshot.exists ? 'No on-chain agreement was found.' : 'Refresh blockchain state and revoke on-chain to complete the public record.'}</p>}
       <p>Expiry starts at sender approval. Review the agreement terms above before accepting an eligible agreement.</p>
-      <button disabled={busy} onClick={() => void execute(async () => { setSnapshot(null); setSnapshot((await inspect()).state); })}>Refresh blockchain state</button>{' '}
+      <button disabled={busy} onClick={() => void refreshState()}>Refresh blockchain state</button>{' '}
       {snapshot?.exists && !snapshot.matches && <p role="alert">On-chain record does not match the institutional approval. Access must be denied.</p>}
       {snapshot && session.role === 'sender' && <>
         {permittedAction('create', application, snapshot) && (
@@ -243,18 +268,23 @@ export function AgreementPanel({ application, session, api, assertSession, refre
       {txHash && <p>Transaction: <code>{txHash}</code>{txChain === 11155111 && <> · <a href={`https://sepolia.etherscan.io/tx/${txHash}`} target="_blank" rel="noreferrer">View on Etherscan ↗</a></>}</p>}
       {notice && <p role="status">{notice}</p>}
       {permission && <p role="status">{permission}</p>}
-      {error && <p role="alert" style={{ color: '#b42318' }}>{error}</p>}
+      {error && <p role="alert">{error}</p>}
       <AgreementEvidence api={api} id={id} />
       <section className="dp-recorded">
         <h4>Blockchain transaction history</h4>
-        <p>Retrieve actual agreement events from the configured registry. Each lookup covers at most 2,000 blocks. A window with no events does not prove that no events exist elsewhere. Results are RPC observations, not proof of finality.</p>
-        <label>End block (blank = latest) <input type="text" inputMode="numeric" value={scanEnd} onChange={e => setScanEnd(e.target.value)} disabled={busy} /></label>{' '}
-        <button disabled={busy} onClick={() => void scanEvents()}>Find lifecycle events</button>
+        <p>Start near approval time to find the creation event, or search the latest blocks for recent activity. Each window covers at most 2,000 blocks. Search all relevant windows to inspect the lifecycle; a window with no events does not prove absence. Results are RPC observations, not proof of finality.</p>
+        <div className="actions">
+          <button disabled={busy} onClick={() => void scanEvents('approval')}>Search near approval</button>
+          <button disabled={busy} onClick={() => void scanEvents('latest')}>Latest events</button>
+        </div>
+        <label>End block <input type="text" inputMode="numeric" value={scanEnd} onChange={e => setScanEnd(e.target.value)} disabled={busy} /></label>{' '}
+        <button disabled={busy || !scanEnd.trim()} onClick={() => void scanEvents('end', scanEnd)}>Search block window</button>
         {explorerRegistry && <p><a href={explorerRegistry} target="_blank" rel="noreferrer">Inspect registry events on Etherscan ↗</a></p>}
         {eventError && <p role="alert">{eventError}</p>}
         {eventHistory && <>
           <p>Blocks {eventHistory.start}–{eventHistory.end} · {eventHistory.events.length} event(s)</p>
-          <button disabled={busy || eventHistory.start === 0} onClick={() => { const end = String(eventHistory.start - 1); setScanEnd(end); void scanEvents(end); }}>Search earlier blocks</button>
+          <button disabled={busy || eventHistory.start === 0} onClick={() => { const end = String(eventHistory.start - 1); setScanEnd(end); void scanEvents('end', end); }}>Search earlier blocks</button>
+          <button disabled={busy || eventHistory.end >= eventHistory.latest} onClick={() => void scanEvents('start', String(eventHistory.end + 1))}>Search later blocks</button>
           {eventHistory.events.map(event => <div key={event.hash + ':' + event.index}><strong>{event.name}</strong> · block {event.block}<p><code>{event.hash}</code>{eventHistory.chainId === 11155111 && <> · <a href={'https://sepolia.etherscan.io/tx/' + event.hash} target="_blank" rel="noreferrer">View transaction ↗</a></>}</p></div>)}
         </>}
       </section>

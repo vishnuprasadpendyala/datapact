@@ -18,7 +18,7 @@ export function Home() {
         <h1>Share research data under agreed terms.</h1>
         <p className="lead">Manage requests, record access agreements on Ethereum and share research data through a controlled, read-only viewer.</p>
         <div className="actions"><Link to="/dashboard" className="btn primary">Sender</Link><Link to="/receiver" className="btn">Receiver</Link></div>
-        <p className="muted">Explore published datasets on climate, electricity access and air transport.</p>
+        <p className="muted">Research prototype for evaluating controlled access to registered datasets. Public source data remains accessible under its original licence.</p>
       </div>
       <section className="workflow">
         <h2>How sharing works</h2>

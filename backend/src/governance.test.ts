@@ -215,4 +215,20 @@ describe('PBI-03 access governance', () => {
     await request(instance.app).get('/api/applications?view=unknown').set('Authorization', senderAuth).expect(400);
   });
 
+  test('pending review queue filters before pagination and is sender-only', async () => {
+    const first = await submit();
+    const reviewed = await submit();
+    await review(reviewed, 'approved').expect(204);
+    const rejected = await submit();
+    await review(rejected, 'rejected').expect(204);
+    const last = await submit();
+    const path = '/api/applications?view=pending';
+    await request(instance.app).get(path).expect(401);
+    await request(instance.app).get(path).set('Authorization', receiverAuth).expect(403);
+    const all = await request(instance.app).get(path).set('Authorization', senderAuth).expect(200);
+    expect(all.body.map((a: { id: string }) => a.id)).toEqual([last, first]);
+    const next = await request(instance.app).get(path + '&offset=1').set('Authorization', senderAuth).expect(200);
+    expect(next.body.map((a: { id: string }) => a.id)).toEqual([first]);
+  });
+
 });

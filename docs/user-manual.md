@@ -11,8 +11,8 @@ academic research prototype, not a production hosting service.
 
 1. Choose Sender on the homepage or Sign in page and authenticate with your configured sender wallet.
 2. Open Research repository and register the prepared datasets.
-3. When a receiver submits a request, open Access applications or Privacy
-   reviews. Record the assessment without personal information.
+3. When a receiver submits a request, open Access applications (all decisions) or Privacy
+   reviews (pending requests only). Record the assessment without personal information.
 4. Approve an eligible request. New approvals include a random confidential
    salt in the exact off-chain terms. Do not copy the full terms or salt into
    shared screenshots, public repositories or explorer notes.
@@ -49,6 +49,14 @@ For registered datasets, the catalogue shows available coverage, source,
 licence, version and SHA-256 fingerprint. The source links are independent
 of DataPact’s protected viewer; public data remains public at its source.
 
+## Appearance
+
+Use the moon button in the site header to switch from the default white
+light theme to dark mode. Use the sun button to return to light mode.
+The preference applies to public pages and both dashboards and survives
+page refreshes when local browser storage is permitted. The setting does
+not affect wallet sessions, access permissions or application records.
+
 ## Switching roles
 
 The Sender and Receiver dashboards have separate entry points and navigation.
@@ -62,9 +70,12 @@ with their own selected test wallets.
 
 Expand an agreement or use the Receiver Access history page and choose Load agreement evidence to inspect
 institutional decisions and bounded release metadata without data rows.
-Choose Find lifecycle events to retrieve actual registry logs and
-transaction links. The default scans the latest 2,000 blocks; search
-earlier windows or enter a known end block. Old logs can be recovered
+The blockchain state is checked when an agreement card opens; refresh
+again before taking action if needed. Choose Search near approval to find
+events around the approval timestamp, or Latest events for recent activity.
+Use earlier/later windows or a known end block to inspect other ranges.
+Each query covers at most 2,000 blocks. The approval-time search is a
+starting hint, not a complete historical archive. Old logs can be recovered
 after a refresh without storing client transaction references or secrets.
 Provider history/range limits can prevent lookup; use the verified
 registry's explorer and public agreement ID as a fallback. A range with

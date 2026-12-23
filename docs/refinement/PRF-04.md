@@ -31,9 +31,9 @@ the refinement.
 
 ## Verification checklist
 
-- [ ] Build and run all regression suites (expected 79 automated tests).
-- [ ] Verify emitted production chunk sizes and review any warnings.
-- [ ] Check publication links, filters, sorting, reset and no-result state.
+- [x] Build and run all regression suites (79 automated tests passed on 23 December 2026).
+- [x] Verify emitted production chunk sizes and review any warnings. Application: 252.96 kB, wallet: 256.26 kB; no chunk-size warning.
+- [ ] Check publication links, filters, sorting, reset and no-result state on final revision. Reviewer reported successful search, sort, reset and no-result state on PRF-04.
 - [ ] Inspect public pages and both dashboards at desktop, tablet and
   mobile widths; check keyboard navigation and focused table scrolling.
 - [ ] Verify actual configured public dataset metadata and keep test
