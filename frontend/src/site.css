@@ -307,3 +307,37 @@ summary { cursor: pointer; font-weight: 600; }
 .site-shell select:focus-visible, .site-shell textarea:focus-visible,
 .site-shell summary:focus-visible { outline-color: var(--focus); }
 .site-shell .primary:focus-visible { outline-color: var(--focus); }
+
+/* Shared records workspace: compact controls, contextual empty states, bounded pagination. */
+.records-panel { min-width: 0; padding: 1.25rem; }
+.records-toolbar, .records-pagination {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: .75rem 1rem;
+}
+.records-toolbar { padding-bottom: 1rem; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+.records-toolbar p { flex: 1 1 16rem; margin: 0; }
+.site-shell .records-control {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: .4rem; margin: 0; padding: .45rem .8rem; min-height: 36px;
+}
+.records-panel .dp-filters { gap: .5rem; }
+.site-shell .records-panel .dp-filters button { margin: 0; padding: .45rem .8rem; min-height: 36px; }
+.records-filter-note, .records-queue-count { margin: .65rem 0 1rem; }
+.records-empty {
+  display: grid; place-items: center; align-content: center; gap: .4rem;
+  min-height: 10rem; padding: 1.4rem; text-align: center;
+  border: 1px dashed var(--line); border-radius: 8px; background: var(--subtle);
+}
+.records-empty strong { font-size: 1rem; color: var(--ink); }
+.records-empty p { margin: 0; max-width: 45ch; color: var(--muted); font-size: .9rem; }
+.records-pagination { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.records-page-controls { display: flex; align-items: center; gap: .65rem; }
+.site-shell .records-page-controls button { min-width: 36px; padding: .3rem .6rem; font-size: 1.15rem; line-height: 1; }
+.records-page-number { white-space: nowrap; font-size: .9rem; }
+@media (max-width: 520px) {
+  .records-panel { padding: .9rem; }
+  .records-toolbar p { flex-basis: 100%; }
+  .records-pagination { align-items: flex-start; }
+  .site-shell .records-control, .site-shell .records-panel .dp-filters button { min-height: 44px; }
+  .site-shell .records-page-controls button { min-width: 44px; }
+}

@@ -3,6 +3,7 @@ import { BrowserProvider, Contract, getAddress, ZeroAddress, sha256, toUtf8Bytes
 import { walletProvider } from './useAuthentication.js';
 import type { Api, Session, Dataset } from './types.js';
 import { Link } from './navigation.js';
+import { RecordsPanel, RecordsEmpty } from './RecordsPanel.js';
 
 type Summary = {
   datasets: number;
@@ -70,13 +71,12 @@ export function Releases({ api }: { api: Api }) {
     finally { setBusy(false); }
   }
   useEffect(() => { void load(0); }, []);
-  return <section className="panel">
-    <div className="toolbar"><p>Recorded page disclosures, most recent first. These institution-controlled records are not on-chain events.</p><button disabled={busy} onClick={() => void load(offset)}>Refresh</button></div>
-    {error && <p role="alert">{error}</p>}{busy && <p>Loading…</p>}
-    {!busy && !error && !rows.length && <p>No release records on this page.</p>}
+  return <RecordsPanel description="Recorded page disclosures, most recent first. These institution-controlled records are not on-chain events."
+    busy={busy} error={error} offset={offset} count={rows.length}
+    onRefresh={() => void load(offset)} onPage={page => void load(page)}>
+    {!busy && !error && !rows.length && <RecordsEmpty title="No release records on this page" description="Authorised dataset page disclosures appear here." />}
     {rows.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label="Access records"><table className="access-records-table"><thead><tr>{['Released (UTC)','Dataset','Agreement','Receiver','Offset','Rows'].map(t => <th key={t} scope="col">{t}</th>)}</tr></thead><tbody>{rows.map(r => <tr key={r.id}><td>{new Date(r.released_at * 1000).toISOString()}</td><td>{r.dataset} · {r.version}</td><td><code>{r.agreement}</code></td><td><code>{r.receiver}</code></td><td>{r.offset}</td><td>{r.row_count}</td></tr>)}</tbody></table></div>}
-    <div className="actions"><button disabled={busy || offset === 0} onClick={() => void load(Math.max(0, offset - 20))}>Previous</button><span>Page {offset / 20 + 1}</span><button disabled={busy || rows.length < 20} onClick={() => void load(offset + 20)}>Next</button></div>
-  </section>;
+  </RecordsPanel>;
 }
 
 export function ContractOverview({ api, session, assertSession }: { api: Api; session: Session; assertSession: (s: Session) => void }) {

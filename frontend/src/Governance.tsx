@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { Api, Application, Dataset, Session, Run } from './types.js';
 import './dashboard.css';
 import { Link } from './navigation.js';
+import { RecordsEmpty } from './RecordsPanel.js';
 
 const fields = [
   'purpose',
@@ -318,7 +319,7 @@ function AgreementTerms({ value }: { value?: string | null }) {
   );
 }
 
-export function ApplicationList({ applications, session, api, refresh, run, children, listMode = 'all', datasetTitles = {} }: {
+export function ApplicationList({ applications, session, api, refresh, run, children, listMode = 'all', datasetTitles = {}, showEmpty = true }: {
   applications: Application[];
   session: Session;
   api: Api;
@@ -326,27 +327,32 @@ export function ApplicationList({ applications, session, api, refresh, run, chil
   run: Run;
   children?: (a: Application, expanded: boolean) => ReactNode;
   listMode?: 'all' | 'agreements' | 'pending';
+  showEmpty?: boolean;
   datasetTitles?: Record<string, string>;
 }) {
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const filters: StatusFilter[] = listMode === 'agreements' ? ['all', 'approved', 'withdrawn'] : listMode === 'pending' ? ['all', 'pending'] : ['all', ...statuses];
+  const filters: StatusFilter[] = listMode === 'agreements' ? ['all', 'approved', 'withdrawn'] : listMode === 'pending' ? ['all'] : ['all', ...statuses];
   const visible = (a: Application) => filter === 'all' || a.status === filter;
   const count = (status: StatusFilter) => status === 'all'
     ? applications.length : applications.filter(a => a.status === status).length;
 
   return (
     <section className="dp-applications" aria-label={listMode === 'agreements' ? 'Agreements' : listMode === 'pending' ? 'Pending privacy reviews' : 'Access applications'}>
-      <div className="dp-filters" role="group" aria-label="Filter applications on this page">
-        {filters.map(status => (
-          <button key={status} type="button" aria-pressed={filter === status}
-            onClick={() => setFilter(status)}>
-            {statusLabels[status]} ({count(status)})
-          </button>
-        ))}
-      </div>
-      <p className="dp-muted">Filters and counts apply to the current page. Open an application to review its details.</p>
-      {!applications.some(visible) && <p>No matching applications on this page.</p>}
+      {listMode === 'pending' ? <p className="records-queue-count muted">{applications.length} pending request{applications.length === 1 ? '' : 's'} on this page</p> : <>
+        <div className="dp-filters" role="group" aria-label="Filter applications on this page">
+          {filters.map(status => (
+            <button key={status} type="button" aria-pressed={filter === status}
+              onClick={() => setFilter(status)}>
+              {statusLabels[status]} ({count(status)})
+            </button>
+          ))}
+        </div>
+        <p className="dp-muted records-filter-note">Filters and counts apply to the current page.</p>
+      </>}
+      {showEmpty && !applications.some(visible) && <RecordsEmpty
+        title={listMode === 'pending' ? 'No pending reviews on this page' : listMode === 'agreements' ? 'No matching agreements on this page' : 'No matching applications on this page'}
+        description={filter !== 'all' ? 'Try another status filter or page.' : listMode === 'pending' ? 'Access requests awaiting assessment appear here.' : listMode === 'agreements' ? 'Approved and withdrawn applications appear here.' : 'Submitted access requests appear here.'} />}
       {applications.map(a => {
         const expanded = expandedId === a.id;
         return (

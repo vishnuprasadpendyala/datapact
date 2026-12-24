@@ -11,6 +11,7 @@ import { Overview, Releases, ContractOverview } from './Admin.js';
 import { AgreementEvidence } from './AgreementEvidence.js';
 import { senderPages, receiverPages, workspaceRoute, canEnterWorkspace, dashboardFor, roleName } from './workspace-routes.js';
 import { ThemeToggle } from './ThemeToggle.js';
+import { RecordsPanel } from './RecordsPanel.js';
 import './site.css';
 
 function Workspace({ session, api, assertSession, mode }: {
@@ -44,25 +45,28 @@ function Workspace({ session, api, assertSession, mode }: {
     return () => { seq.current++; };
   }, []);
   return <>
-    <div className="toolbar"><span className="muted">{mode === 'repository' ? 'Registered dataset metadata and source information' : mode === 'reviews' ? 'Pending requests awaiting privacy assessment' : 'Application and agreement records'}</span><button disabled={loading} onClick={run(() => refresh(offset))}>Refresh</button></div>
-    {message && <p role="alert">{message}</p>}
-    {loading && <p role="status">Refreshing records…</p>}
     {mode === 'repository' ? <>
+      <div className="toolbar"><span className="muted">Registered dataset metadata and source information</span><button disabled={loading} onClick={run(() => refresh(offset))}>Refresh</button></div>
+      {message && <p role="alert">{message}</p>}
+      {loading && <p role="status">Refreshing records…</p>}
       {session.role === 'sender' && <DatasetRegistration api={api} run={run} refresh={() => refresh()} />}
       <Catalogue datasets={datasets} />
       {session.role === 'receiver' && <ApplicationForm datasets={datasets} api={api} refresh={() => refresh()} run={run} />}
       {session.role === 'receiver' && <Link to="/receiver/applications">View submitted requests →</Link>}
     </> : <>
-      <div className="actions"><button disabled={loading || offset === 0} onClick={run(() => refresh(Math.max(0, offset - 20)))}>Previous</button><span>Page {Math.floor(offset / 20) + 1} · Up to 20 records</span><button disabled={loading || applications.length < 20} onClick={run(() => refresh(offset + 20))}>Next</button></div>
-      <ApplicationList applications={applications} session={session} api={api} refresh={() => refresh(offset)} run={run}
-        listMode={mode === 'agreements' ? 'agreements' : mode === 'reviews' ? 'pending' : 'all'} datasetTitles={Object.fromEntries(datasets.map(d => [d.id, d.title]))}>
-        {(a, expanded) => mode === 'history' ? <AgreementEvidence api={api} id={a.id}/> : mode === 'agreements' && (a.status === 'approved' || a.status === 'withdrawn') && (
-          <div key={a.id + ':' + a.status + ':' + a.binding}>
-            <AgreementPanel active={expanded} application={a} session={session} api={api} assertSession={assertSession} refresh={() => refresh(offset)} />
-            {session.role === 'receiver' && a.status === 'approved' && <DatasetViewer application={a} api={api} />}
-          </div>
-        )}
-      </ApplicationList>
+      <RecordsPanel description={mode === 'reviews' ? 'Pending requests awaiting privacy assessment' : mode === 'agreements' ? 'Approved and withdrawn agreements' : mode === 'history' ? 'Application evidence and access history' : 'Submitted access applications'}
+        busy={loading} error={message} offset={offset} count={applications.length}
+        onRefresh={run(() => refresh(offset))} onPage={page => void run(() => refresh(page))()}>
+        <ApplicationList showEmpty={!loading && !message} applications={applications} session={session} api={api} refresh={() => refresh(offset)} run={run}
+          listMode={mode === 'agreements' ? 'agreements' : mode === 'reviews' ? 'pending' : 'all'} datasetTitles={Object.fromEntries(datasets.map(d => [d.id, d.title]))}>
+          {(a, expanded) => mode === 'history' ? <AgreementEvidence api={api} id={a.id}/> : mode === 'agreements' && (a.status === 'approved' || a.status === 'withdrawn') && (
+            <div key={a.id + ':' + a.status + ':' + a.binding}>
+              <AgreementPanel active={expanded} application={a} session={session} api={api} assertSession={assertSession} refresh={() => refresh(offset)} />
+              {session.role === 'receiver' && a.status === 'approved' && <DatasetViewer application={a} api={api} />}
+            </div>
+          )}
+        </ApplicationList>
+      </RecordsPanel>
       {session.role === 'sender' && mode !== 'agreements' && <Link to="/dashboard/agreements">Manage approved agreements on-chain →</Link>}
       {session.role === 'receiver' && <div className="actions"><Link to="/receiver/repository">Request access to a dataset →</Link>{mode === 'applications' && <Link to="/receiver/agreements">Open my agreements →</Link>}</div>}
     </>}
