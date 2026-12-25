@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import type { Api, Application, Dataset, Session, Run } from './types.js';
 import './dashboard.css';
+import { Link } from './navigation.js';
+import { RecordsEmpty } from './RecordsPanel.js';
 
 const fields = [
   'purpose',
@@ -65,7 +67,7 @@ function AssessmentDetails({ value }: { value?: string | null }) {
 
 function ActionError({ message }: { message: string }) {
   return message ? (
-    <p role="alert" style={{ color: '#b42318', overflowWrap: 'anywhere' }}>
+    <p role="alert">
       {message}
     </p>
   ) : null;
@@ -110,9 +112,9 @@ export function ApplicationForm({ datasets, api, refresh, run }: {
 
   return (
     <section className="dp-apply" aria-busy={busy}>
-      <h2>Apply</h2>
+      <h2>Request research access</h2>
       <p>
-        Use synthetic purposes only. Do not enter names, emails or real personal
+        Describe the intended research purpose. Do not enter names, emails or personal
         information. Duration starts at sender approval, not acceptance.
       </p>
       <label>
@@ -127,7 +129,7 @@ export function ApplicationForm({ datasets, api, refresh, run }: {
         <input
           value={purpose}
           maxLength={1000}
-          placeholder="Synthetic research purpose"
+          placeholder="Intended research purpose"
           onChange={e => setPurpose(e.target.value)}
           disabled={busy}
         />
@@ -143,17 +145,18 @@ export function ApplicationForm({ datasets, api, refresh, run }: {
           disabled={busy}
         />
       </label>{' '}
-      <button disabled={busy || !valid} onClick={submit}>Submit</button>
+      <button disabled={busy || !valid} onClick={submit}>Submit request</button>
       <ActionError message={error} />
     </section>
   );
 }
 
-export function ReviewPanel({ application: a, api, refresh, run }: {
+export function ReviewPanel({ application: a, api, refresh, run, onAgreementPage = false }: {
   application: Application;
   api: Api;
   refresh: () => Promise<void>;
   run: Run;
+  onAgreementPage?: boolean;
 }) {
   const [assessment, setAssessment] = useState<Record<string, string>>({});
   const [history, setHistory] = useState<Review[] | null>(null);
@@ -211,6 +214,7 @@ export function ReviewPanel({ application: a, api, refresh, run }: {
 
   return (
     <section aria-busy={busy}>
+      {a.status === 'withdrawn' && <p role="status">Institutional access is blocked. {onAgreementPage ? 'Check the blockchain agreement below and revoke if needed.' : <>Open <Link to="/dashboard/agreements">Agreements</Link> to verify the on-chain state and revoke if needed.</>}</p>}
       <button disabled={busy} onClick={load(0)}>Review history</button>
       {history !== null && (
         <section>
@@ -223,7 +227,7 @@ export function ReviewPanel({ application: a, api, refresh, run }: {
           </button>
           {history.length === 0 && <p>No reviews on this page.</p>}
           {history.map((r, index) => (
-            <div key={offset + index} style={{ borderTop: '1px solid #ccc', marginTop: 12 }}>
+            <div key={offset + index} style={{ borderTop: '1px solid var(--line)', marginTop: 12 }}>
               <p><strong>{r.decision}</strong> | {new Date(r.reviewed_at * 1000).toISOString()}</p>
               <AssessmentDetails value={r.assessment} />
             </div>
@@ -234,7 +238,7 @@ export function ReviewPanel({ application: a, api, refresh, run }: {
         <>
           <div>
             <h4>{a.status === 'approved' ? 'Withdrawal rationale' : 'Privacy assessment'}</h4>
-            <p>Synthetic assessment only; do not enter personal information.</p>
+            <p>Assess the requested access. Do not enter personal information.</p>
             {requiredFields.map(field => (
               <label key={field} style={{ display: 'block' }}>
                 {fieldLabels[field]}{' '}
@@ -274,7 +278,7 @@ const termLabels: Record<string, string> = {
   id: 'Agreement ID', dataset: 'Dataset', version: 'Dataset version',
   datasetHash: 'Dataset SHA-256', receiver: 'Receiver wallet',
   chainId: 'Chain ID', contract: 'Registry address', expiry: 'Expiry (Unix seconds / UTC)',
-  purpose: 'Research purpose', conditions: 'Access conditions',
+  purpose: 'Research purpose', conditions: 'Access conditions', commitmentVersion: 'Commitment version',
 };
 
 /** A readable view of the stored terms; the original fingerprinted string is untouched. */
@@ -293,10 +297,10 @@ function AgreementTerms({ value }: { value?: string | null }) {
       <h3>Agreement terms</h3>
       {terms ? (
         <dl className="dp-term-grid">
-          {Object.entries(terms).map(([key, entry]) => {
+          {Object.entries(terms).filter(([key]) => key !== 'salt').map(([key, entry]) => {
             const date = key === 'expiry' && typeof entry === 'number'
               ? new Date(entry * 1000) : null;
-            const display = typeof entry === 'string' ? entry : JSON.stringify(entry);
+            const display = key === 'commitmentVersion' && entry === 2 ? '2 (salted terms)' : typeof entry === 'string' ? entry : JSON.stringify(entry);
             return (
               <div key={key}>
                 <dt>{Object.hasOwn(termLabels, key) ? termLabels[key] : key}</dt>
@@ -307,40 +311,48 @@ function AgreementTerms({ value }: { value?: string | null }) {
         </dl>
       ) : <p role="alert">Terms could not be formatted. Inspect the exact stored terms below.</p>}
       <details>
-        <summary>Exact stored terms (JSON)</summary>
+        <summary>Confidential exact terms (JSON, including verification salt if present)</summary>
+        <p>Do not publish the exact terms or salt. Share only with authorised verifiers.</p>
         <pre>{value}</pre>
       </details>
     </section>
   );
 }
 
-export function ApplicationList({ applications, session, api, refresh, run, children }: {
+export function ApplicationList({ applications, session, api, refresh, run, children, listMode = 'all', datasetTitles = {}, showEmpty = true }: {
   applications: Application[];
   session: Session;
   api: Api;
   refresh: () => Promise<void>;
   run: Run;
-  children?: (a: Application) => ReactNode;
+  children?: (a: Application, expanded: boolean) => ReactNode;
+  listMode?: 'all' | 'agreements' | 'pending';
+  showEmpty?: boolean;
+  datasetTitles?: Record<string, string>;
 }) {
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const filters: StatusFilter[] = ['all', ...statuses];
+  const filters: StatusFilter[] = listMode === 'agreements' ? ['all', 'approved', 'withdrawn'] : listMode === 'pending' ? ['all'] : ['all', ...statuses];
   const visible = (a: Application) => filter === 'all' || a.status === filter;
   const count = (status: StatusFilter) => status === 'all'
     ? applications.length : applications.filter(a => a.status === status).length;
 
   return (
-    <section className="dp-applications" aria-label="Access applications">
-      <div className="dp-filters" role="group" aria-label="Filter applications on this page">
-        {filters.map(status => (
-          <button key={status} type="button" aria-pressed={filter === status}
-            onClick={() => setFilter(status)}>
-            {statusLabels[status]} ({count(status)})
-          </button>
-        ))}
-      </div>
-      <p className="dp-muted">Filters and counts apply to the current page. Open an application to review its details.</p>
-      {!applications.some(visible) && <p>No matching applications on this page.</p>}
+    <section className="dp-applications" aria-label={listMode === 'agreements' ? 'Agreements' : listMode === 'pending' ? 'Pending privacy reviews' : 'Access applications'}>
+      {listMode === 'pending' ? <p className="records-queue-count muted">{applications.length} pending request{applications.length === 1 ? '' : 's'} on this page</p> : <>
+        <div className="dp-filters" role="group" aria-label="Filter applications on this page">
+          {filters.map(status => (
+            <button key={status} type="button" aria-pressed={filter === status}
+              onClick={() => setFilter(status)}>
+              {statusLabels[status]} ({count(status)})
+            </button>
+          ))}
+        </div>
+        <p className="dp-muted records-filter-note">Filters and counts apply to the current page.</p>
+      </>}
+      {showEmpty && !applications.some(visible) && <RecordsEmpty
+        title={listMode === 'pending' ? 'No pending reviews on this page' : listMode === 'agreements' ? 'No matching agreements on this page' : 'No matching applications on this page'}
+        description={filter !== 'all' ? 'Try another status filter or page.' : listMode === 'pending' ? 'Access requests awaiting assessment appear here.' : listMode === 'agreements' ? 'Approved and withdrawn applications appear here.' : 'Submitted access requests appear here.'} />}
       {applications.map(a => {
         const expanded = expandedId === a.id;
         return (
@@ -349,7 +361,7 @@ export function ApplicationList({ applications, session, api, refresh, run, chil
               aria-controls={`details-${a.id}`}
               onClick={() => setExpandedId(expanded ? null : a.id)}>
               <span className="dp-card-description">
-                <strong className="dp-dataset">{a.dataset}</strong>
+                <strong className="dp-dataset">{datasetTitles[a.dataset] ?? a.dataset}</strong>
                 <span className="dp-purpose">{a.purpose}</span>
                 <span className="dp-muted">{a.duration} day(s) from approval | ID: {a.id.slice(0, 10)}…{a.id.slice(-6)}</span>
               </span>
@@ -366,11 +378,11 @@ export function ApplicationList({ applications, session, api, refresh, run, chil
                       <AssessmentDetails value={a.assessment} />
                     </details>
                   )}
-                  <ReviewPanel application={a} api={api} refresh={refresh} run={run} />
+                  <ReviewPanel onAgreementPage={listMode === 'agreements'} application={a} api={api} refresh={refresh} run={run} />
                 </>
               )}
               <AgreementTerms value={a.terms} />
-              {children?.(a)}
+              {children?.(a, expanded && visible(a))}
             </div>
           </article>
         );

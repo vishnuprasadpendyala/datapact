@@ -8,6 +8,7 @@ import { createApp } from './app.js';
 import { openStore, type Store } from './storage.js';
 import { buildAgreementCommitment } from './agreement-commitment.js';
 import { hash } from './core.js';
+import { countries, publicDatasets, type DatasetId } from './research-datasets.js';
 import type { AgreementState } from './blockchain.js';
 
 const sender = Wallet.createRandom();
@@ -19,7 +20,7 @@ const start = 1700000000;
 const expiry = start + 300;
 const url = `/api/datasets/energy/agreements/${id}/rows`;
 
-describe('PBI-05 protected pages (synthetic data, simulated chain)', () => {
+describe.each(['synthetic', 'public'] as const)('PBI-05 protected pages (%s schema, simulated chain and fabricated fixtures)', mode => {
   let dir: string, store: Store, instance: ReturnType<typeof createApp>;
   let state: AgreementState, now: number, reads: number, failRpc: boolean;
   let auth: string, senderAuth: string;
@@ -28,20 +29,21 @@ describe('PBI-05 protected pages (synthetic data, simulated chain)', () => {
     const fixtures = join(dir, 'fixtures');
     mkdirSync(fixtures);
     for (const [i, name] of ['energy', 'climate', 'mobility'].entries()) {
-      const rows = Array.from({ length: 45 }, (_, j) => `synthetic-${String(j+1).padStart(2,'0')},${i*100+j}`);
-      writeFileSync(join(fixtures, name+'.csv'), 'sample,value\n'+rows.join('\n')+'\n');
+      const rows = Array.from({ length: 45 }, (_, j) => mode === 'public' ? `${countries[Math.floor(j / 14)]},${2010 + j % 14},${i*20+j}` : `synthetic-${String(j+1).padStart(2,'0')},${i*100+j}`);
+      const header = mode === 'public' ? `country_code,year,${publicDatasets[name as DatasetId].column}` : 'sample,value';
+      writeFileSync(join(fixtures, name+'.csv'), header+'\n'+rows.join('\n')+'\n');
     }
     const storageDir = join(dir, 'private');
-    store = openStore(storageDir, fixtures, 5);
+    store = openStore(storageDir, fixtures, 5, mode);
     const d = store.register('energy');
     store.register('mobility');
     const purpose = 'Synthetic research';
-    const { terms, binding } = buildAgreementCommitment({ id, dataset: 'energy', purpose }, d, roles, expiry);
+    const { terms, binding } = buildAgreementCommitment({ id, dataset: 'energy', purpose }, d, roles, expiry, '0x' + 'ab'.repeat(32));
     store.db.prepare('INSERT INTO applications VALUES(?,?,?,?,?,?,?,?,?)').run(id, d.id, roles.receiver, purpose, 1, 'approved', '{}', terms, JSON.stringify(binding));
     state = { receiver: roles.receiver, datasetHash: d.digest, termsHash: binding.termsHash,
       expiry: BigInt(expiry), accepted: true, revoked: false, blockTimestamp: BigInt(start) };
     now = start; reads = 0; failRpc = false;
-    instance = createApp({ storageDir, fixtureDir: fixtures, roles, now: () => now,
+    instance = createApp({ storageDir, fixtureDir: fixtures, datasetMode: mode, roles, now: () => now,
       chain: { async readAgreement() { reads++; if (failRpc) throw Error('RPC unavailable'); return {...state}; }, close() {} } });
     const api = request(instance.app);
     async function login(wallet: typeof receiver) {
@@ -59,12 +61,30 @@ describe('PBI-05 protected pages (synthetic data, simulated chain)', () => {
       const r = await api.get(url+'?offset='+offset).set('Authorization',auth).expect(200);
       expect(r.headers['cache-control']).toBe('no-store');
       expect(r.body.rows).toHaveLength(count as number);
-      expect(r.body.rows[0]).toEqual([`synthetic-${String(Number(offset)+1).padStart(2,'0')}`,String(offset)]);
+      expect(r.body.rows[0]).toEqual(mode === 'public' ? [countries[Math.floor(Number(offset) / 14)], String(2010 + Number(offset) % 14), String(offset)] : [`synthetic-${String(Number(offset)+1).padStart(2,'0')}`,String(offset)]);
+      expect(r.body.columns).toEqual(mode === 'public' ? ['country_code', 'year', 'electricity_access_percent'] : ['sample','value']);
       expect(r.body.nextOffset).toBe(next);
     }
     expect(reads).toBe(3);
     expect(logs()).toHaveLength(3);
-    expect(logs()[0]).toMatchObject({agreement:id,dataset:'energy',version:'1',receiver:roles.receiver,offset:0,row_count:20,released_at:start});
+    expect(logs()[0]).toMatchObject({agreement:id,dataset:'energy',version:mode === 'public' ? 'public-1' : '1',receiver:roles.receiver,offset:0,row_count:20,released_at:start});
+  });
+  test('admin reports show actual page-release metadata without returning dataset rows', async () => {
+    const api = request(instance.app);
+    await api.get(url).set('Authorization',auth).expect(200);
+    await api.get(url+'?offset=20').set('Authorization',auth).expect(200);
+    const summary = await api.get('/api/admin/summary').set('Authorization',senderAuth).expect(200);
+    expect(summary.body.releases).toEqual({ total: 2, rows: 40 });
+    const report = await api.get('/api/admin/releases?offset=0').set('Authorization',senderAuth).expect(200);
+    expect(report.body).toHaveLength(2);
+    expect(report.body[0]).toMatchObject({ agreement: id, dataset: 'energy', offset: 20, row_count: 20 });
+    expect(Object.keys(report.body[0]).sort()).toEqual(['agreement','dataset','id','offset','receiver','released_at','row_count','version']);
+    expect((await api.get('/api/admin/releases?offset=1').set('Authorization',senderAuth).expect(200)).body[0].offset).toBe(0);
+    await api.get('/api/admin/releases').set('Authorization',auth).expect(403);
+    const evidence = await api.get('/api/applications/' + id + '/evidence').set('Authorization',auth).expect(200);
+    expect(evidence.body.totals).toEqual({ pages: 2, rows: 40 });
+    expect(evidence.body.releases[0]).toEqual({ dataset: 'energy', version: mode === 'public' ? 'public-1' : '1', offset: 20, row_count: 20, released_at: start });
+    expect(evidence.body.releases[0]).not.toHaveProperty('rows');
   });
   test('direct requests cannot bypass authentication, role or dataset binding', async () => {
     const api = request(instance.app);
@@ -105,6 +125,13 @@ describe('PBI-05 protected pages (synthetic data, simulated chain)', () => {
     await api.get(url).set('Authorization',auth).expect(403);
     store.db.prepare('UPDATE applications SET binding=?,terms=? WHERE id=?').run(application.binding,application.terms+' ',id);
     await api.get(url).set('Authorization',auth).expect(403);
+    const modified = JSON.parse(application.terms!);
+    modified.salt = '0x' + 'cd'.repeat(32);
+    store.db.prepare('UPDATE applications SET terms=? WHERE id=?').run(JSON.stringify(modified),id);
+    await api.get(url).set('Authorization',auth).expect(403);
+    delete modified.salt;
+    store.db.prepare('UPDATE applications SET terms=? WHERE id=?').run(JSON.stringify(modified),id);
+    await api.get(url).set('Authorization',auth).expect(403);
     store.db.prepare('UPDATE applications SET terms=? WHERE id=?').run(application.terms,id);
     await api.post('/api/logout').set('Authorization',auth).expect(204);
     await api.get(url).set('Authorization',auth).expect(401);
@@ -113,7 +140,7 @@ describe('PBI-05 protected pages (synthetic data, simulated chain)', () => {
   test('fails closed on unavailable RPC, changed bytes or failed audit insert', async () => {
     const api = request(instance.app);
     failRpc = true;
-    await api.get(url).set('Authorization',auth).expect(403);
+    await api.get(url).set('Authorization',auth).expect(503);
     failRpc = false;
     store.db.exec("CREATE TRIGGER reject_release BEFORE INSERT ON releases BEGIN SELECT RAISE(ABORT,'test failure'); END");
     await api.get(url).set('Authorization',auth).expect(403);

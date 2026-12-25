@@ -39,7 +39,14 @@ export function installGovernance(app: Express, store: Store, roles: Roles, now:
   });
   app.get('/api/applications', (req, res) => {
     const offset = pageOffset(req.query.offset);
-    res.json(res.locals.wallet === sender ? db.prepare('SELECT * FROM applications ORDER BY rowid DESC LIMIT 20 OFFSET ?').all(offset) : db.prepare('SELECT id,dataset,receiver,purpose,duration,status,terms,binding FROM applications WHERE receiver=? ORDER BY rowid DESC LIMIT 20 OFFSET ?').all(receiver, offset));
+    const view = req.query.view;
+    if (view !== undefined && view !== 'agreements' && view !== 'pending') return res.sendStatus(400);
+    if (view === 'pending' && res.locals.wallet !== sender) return res.sendStatus(403);
+    // SQL clause is selected from fixed strings, never from user input.
+    const filter = view === 'agreements' ? " AND status IN ('approved','withdrawn')" : view === 'pending' ? " AND status='pending'" : '';
+    res.json(res.locals.wallet === sender
+      ? db.prepare('SELECT * FROM applications WHERE 1=1' + filter + ' ORDER BY rowid DESC LIMIT 20 OFFSET ?').all(offset)
+      : db.prepare('SELECT id,dataset,receiver,purpose,duration,status,terms,binding FROM applications WHERE receiver=?' + filter + ' ORDER BY rowid DESC LIMIT 20 OFFSET ?').all(receiver, offset));
   });
   app.get('/api/applications/:id', (req, res) => {
     const a = store.application(req.params.id);
@@ -58,6 +65,18 @@ export function installGovernance(app: Express, store: Store, roles: Roles, now:
     if (!store.application(req.params.id))
       return res.sendStatus(404);
     res.json(db.prepare('SELECT decision,assessment,reviewed_at FROM reviews WHERE application=? ORDER BY rowid DESC LIMIT 20 OFFSET ?').all(req.params.id, pageOffset(req.query.offset)));
+  });
+  /** Agreement evidence is role-scoped; internal privacy assessments are not exposed here. */
+  app.get('/api/applications/:id/evidence', (req, res) => {
+    const a = store.application(req.params.id);
+    if (!a) return res.sendStatus(404);
+    if (res.locals.wallet !== sender && res.locals.wallet !== a.receiver) return res.sendStatus(403);
+    const offset = pageOffset(req.query.offset);
+    if (Object.keys(req.query).some(key => key !== 'offset')) return res.sendStatus(400);
+    const decisions = db.prepare('SELECT decision,reviewed_at FROM reviews WHERE application=? ORDER BY rowid DESC LIMIT 20 OFFSET ?').all(a.id, offset);
+    const releases = db.prepare('SELECT dataset,version,offset,row_count,released_at FROM releases WHERE agreement=? AND receiver=? ORDER BY rowid DESC LIMIT 20 OFFSET ?').all(a.id, a.receiver, offset);
+    const totals = db.prepare('SELECT COUNT(*) AS pages, COALESCE(SUM(row_count),0) AS rows FROM releases WHERE agreement=? AND receiver=?').get(a.id, a.receiver);
+    res.json({ status: a.status, decisions, releases, totals, offset });
   });
   app.post('/api/applications/:id/review', (req, res) => {
     if (res.locals.wallet !== sender)
@@ -93,7 +112,7 @@ export function installGovernance(app: Express, store: Store, roles: Roles, now:
         return res.sendStatus(409);
       // The access period starts at institutional approval, not wallet acceptance.
       const expiry = now() + a.duration * 86400;
-      const commitment = buildAgreementCommitment(a, d, roles, expiry);
+      const commitment = buildAgreementCommitment(a, d, roles, expiry, '0x' + token());
       terms = commitment.terms;
       binding = JSON.stringify(commitment.binding);
     }

@@ -10,12 +10,22 @@ export function Catalogue({ datasets }: {
   datasets: Dataset[];
 }) {
   return <section>
-    <h2>Catalogue</h2>
-    {!datasets.length && <p>No datasets registered yet.</p>}
-    {datasets.map(d => <p key={d.id}>{d.title} · version {d.version} · <span style={{ overflowWrap: 'anywhere' }}>{d.digest}</span></p>)}
+    <h2>Dataset catalogue</h2>
+    {!datasets.length && <div className="panel"><p>No datasets are registered yet.</p></div>}
+    <div className="dataset-grid">{datasets.map(d => <article className="panel dataset-card" key={d.id}>
+      <h3>{d.title}</h3>
+      <p className="dataset-version">{d.version === 'public-1' ? 'Public research dataset' : 'Synthetic test fixture'} · Version {d.version}</p>
+      {d.description && <p>{d.description}</p>}
+      <dl className="dataset-meta">
+        {d.coverage && <div><dt>Coverage</dt><dd>{d.coverage}</dd></div>}
+        {d.sourceUrl && <div><dt>Source</dt><dd><a href={d.sourceUrl} target="_blank" rel="noreferrer">{d.source ?? 'Original source'} ↗</a></dd></div>}
+        {d.licenseUrl && <div><dt>Licence</dt><dd><a href={d.licenseUrl} target="_blank" rel="noreferrer">{d.license ?? 'Licence terms'} ↗</a></dd></div>}
+      </dl>
+      <details><summary>Dataset fingerprint (SHA-256)</summary><code>{d.digest}</code></details>
+    </article>)}</div>
   </section>;
 }
-/** Sender registers only preconfigured synthetic datasets. The API independently enforces the role. */
+/** Sender registers only preconfigured datasets. The API independently enforces the role. */
 export function DatasetRegistration({ api, run, refresh }: {
   api: Api;
   run: Run;
@@ -24,11 +34,11 @@ export function DatasetRegistration({ api, run, refresh }: {
   const [options, O] = useState<Option[]>([]), [busy, B] = useState(false);
   const load = async () => O(await api<Option[]>('dataset-registration'));
   useEffect(() => { void run(load)(); }, []);
-  return <section>
-    <h2>Register synthetic datasets</h2>
-    <p>Only the three prepared files may be registered. Existing dataset versions cannot be overwritten.</p>
+  return <section className="panel">
+    <h2>Register research datasets</h2>
+    <p>Register available datasets. Existing versions cannot be overwritten.</p>
     <button disabled={busy} onClick={run(load)}>Refresh registration options</button>
-    {options.map(d => <button
+    <div className="actions">{options.map(d => <button
       key={d.id}
       disabled={busy || d.registered}
       onClick={run(async () => {
@@ -41,6 +51,6 @@ export function DatasetRegistration({ api, run, refresh }: {
           B(false);
         }
       })}
-    >{d.registered ? 'Registered: ' : 'Register: '}{d.title}</button>)}
+    >{d.registered ? 'Registered: ' : 'Register: '}{d.title}</button>)}</div>
   </section>;
 }

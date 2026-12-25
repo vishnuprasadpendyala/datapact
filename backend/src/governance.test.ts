@@ -147,6 +147,7 @@ describe('PBI-03 access governance', () => {
     await review(id, 'approved').expect(204);
     const result = (await detail(id).expect(200)).body;
     expect(result.status).toBe('approved');
+    expect(JSON.parse(result.terms)).toMatchObject({ commitmentVersion: 2, salt: expect.stringMatching(/^0x[0-9a-f]{64}$/) });
     expect(JSON.parse(result.terms)).toMatchObject({ id, dataset: 'energy', version: '1', datasetHash, receiver: receiver.address, chainId: 31337, contract: registry, expiry: now + 7 * 86400, purpose: application.purpose });
     expect(JSON.parse(result.binding)).toEqual({ id, datasetHash, termsHash: hash(result.terms), expiry: now + 7 * 86400, receiver: receiver.address, chainId: 31337, contract: registry });
   });
@@ -165,4 +166,69 @@ describe('PBI-03 access governance', () => {
     expect(JSON.parse(reviews[0].assessment)).toEqual({ rationale: 'Synthetic project ended.' });
     expect(JSON.parse(reviews[1].assessment)).toEqual(assessment);
   });
+  test('admin reports require sender authentication and report actual repository totals', async () => {
+    for (const route of ['/api/admin/summary', '/api/admin/releases']) {
+      await request(instance.app).get(route).expect(401);
+      await request(instance.app).get(route).set('Authorization', receiverAuth).expect(403);
+      const response = await request(instance.app).get(route).set('Authorization', senderAuth).expect(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+    }
+    await submit();
+    const id = await submit();
+    await review(id, 'approved').expect(204);
+    const report = await request(instance.app).get('/api/admin/summary').set('Authorization', senderAuth).expect(200);
+    expect(report.body).toEqual({ datasets: 1, applications: { total: 2, pending: 1, approved: 1, rejected: 0, withdrawn: 0 }, releases: { total: 0, rows: 0 } });
+    await request(instance.app).get('/api/admin/releases?offset=-1').set('Authorization', senderAuth).expect(400);
+    expect((await request(instance.app).get('/api/admin/releases?offset=0').set('Authorization', senderAuth).expect(200)).body).toEqual([]);
+  });
+
+  test('new approvals have distinct random salts and evidence excludes confidential review details', async () => {
+    const first = await submit();
+    const second = await submit();
+    await review(first, 'approved').expect(204);
+    await review(second, 'approved').expect(204);
+    const a = (await detail(first).expect(200)).body;
+    const b = (await detail(second).expect(200)).body;
+    expect(JSON.parse(a.terms).salt).not.toBe(JSON.parse(b.terms).salt);
+    expect(JSON.parse(a.binding)).not.toHaveProperty('salt');
+    const path = '/api/applications/' + first + '/evidence';
+    await request(instance.app).get(path).expect(401);
+    for (const auth of [senderAuth, receiverAuth]) {
+      const evidence = await request(instance.app).get(path).set('Authorization', auth).expect(200);
+      expect(evidence.body).toEqual({ status: 'approved', decisions: [{ decision: 'approved', reviewed_at: now }], releases: [], totals: { pages: 0, rows: 0 }, offset: 0 });
+      expect(evidence.headers['cache-control']).toBe('no-store');
+      await request(instance.app).get(path + '?offset=-1').set('Authorization', auth).expect(400);
+    }
+  });
+
+  test('agreement list filters before pagination and retains receiver privacy', async () => {
+    await submit();
+    const id = await submit();
+    await review(id, 'approved').expect(204);
+    for (const auth of [senderAuth, receiverAuth]) {
+      const result = await request(instance.app).get('/api/applications?view=agreements').set('Authorization', auth).expect(200);
+      expect(result.body).toHaveLength(1);
+      expect(result.body[0]).toMatchObject({ id, status: 'approved' });
+      if (auth === receiverAuth) expect(result.body[0]).not.toHaveProperty('assessment');
+      expect((await request(instance.app).get('/api/applications?view=agreements&offset=1').set('Authorization', auth).expect(200)).body).toEqual([]);
+    }
+    await request(instance.app).get('/api/applications?view=unknown').set('Authorization', senderAuth).expect(400);
+  });
+
+  test('pending review queue filters before pagination and is sender-only', async () => {
+    const first = await submit();
+    const reviewed = await submit();
+    await review(reviewed, 'approved').expect(204);
+    const rejected = await submit();
+    await review(rejected, 'rejected').expect(204);
+    const last = await submit();
+    const path = '/api/applications?view=pending';
+    await request(instance.app).get(path).expect(401);
+    await request(instance.app).get(path).set('Authorization', receiverAuth).expect(403);
+    const all = await request(instance.app).get(path).set('Authorization', senderAuth).expect(200);
+    expect(all.body.map((a: { id: string }) => a.id)).toEqual([last, first]);
+    const next = await request(instance.app).get(path + '&offset=1').set('Authorization', senderAuth).expect(200);
+    expect(next.body.map((a: { id: string }) => a.id)).toEqual([first]);
+  });
+
 });

@@ -1,5 +1,5 @@
 import type { Express, Request } from 'express';
-import type { createPermissionService } from './permission.js';
+import { VerificationUnavailable, type createPermissionService } from './permission.js';
 
 export type Permission = ReturnType<typeof createPermissionService>;
 export type SessionValid = (req: Request, wallet: string) => boolean;
@@ -17,8 +17,8 @@ export function installPermissionRoute(app: Express, prepare: Permission, valid:
       const authorise = await prepare(req.params.id, wallet);
       authorise(() => valid(req, wallet));
       res.json({ permitted: true });
-    } catch {
-      res.sendStatus(valid(req, wallet) ? 403 : 401);
+    } catch (error) {
+      res.sendStatus(!valid(req, wallet) ? 401 : error instanceof VerificationUnavailable ? 503 : 403);
     }
   });
 }

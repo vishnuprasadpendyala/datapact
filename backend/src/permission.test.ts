@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import request from 'supertest';
 import { createApp } from './app.js';
-import type { AgreementState, ChainReader } from './blockchain.js';
+import { AgreementAbsentError, type AgreementState, type ChainReader } from './blockchain.js';
 import { hash } from './core.js';
 import { createPermissionService } from './permission.js';
 import { openStore, type Store } from './storage.js';
@@ -132,7 +132,7 @@ describe('PBI-04 effective permission', () => {
     chain.readAgreement = async () => { throw Error('RPC unavailable'); };
     await expect(prepare(id, receiver.address)).rejects.toThrow();
     chain.readAgreement = async () => new Promise<AgreementState>(() => { });
-    await expect(prepare(id, receiver.address)).rejects.toThrow('RPC deadline exceeded');
+    await expect(prepare(id, receiver.address)).rejects.toThrow('Blockchain verification unavailable');
   });
 
   test('permission endpoint requires authentication and exposes only the decision', async () => {
@@ -154,6 +154,11 @@ describe('PBI-04 effective permission', () => {
       const allowed = await api.get(url).set('Authorization', receiverAuth).expect(200);
       expect(allowed.body).toEqual({ permitted: true });
       expect(allowed.headers['cache-control']).toBe('no-store');
+      chain.readAgreement = async () => { throw Error('private RPC details not for response'); };
+      const unavailable = await api.get(url).set('Authorization', receiverAuth).expect(503);
+      expect(unavailable.text).not.toContain('private RPC');
+      chain.readAgreement = async () => { throw new AgreementAbsentError(); };
+      await api.get(url).set('Authorization', receiverAuth).expect(403);
       store.db.prepare("UPDATE applications SET status='withdrawn' WHERE id=?").run(id);
       await api.get(url).set('Authorization', receiverAuth).expect(403);
     } finally { instance.close(); }
