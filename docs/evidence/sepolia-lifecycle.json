@@ -1,0 +1,76 @@
+﻿{
+  "chainId": 11155111,
+  "address": "0x1C429BDC99bCD3D3045C78a6333b69aab848B019",
+  "sender": "0x5902F5a5F60cBA64E1336ae0afBcb8533c83Bf33",
+  "receiver": "0x2542f40b041aD4DFdBcC79B1DE740BF453eaa842",
+  "codeHash": "0x84253ed7c54d416678a5b5e27fc187939e2b0bae4f3d9300f8cfb25e7da0c101",
+  "blockNumber": 12401373,
+  "blockHash": "0xb3ecb12f4126666eef8a54388ecef9e8237081b4a17cdb4476492e6cb0b68b20",
+  "agreementId": "0x59b3f30eaf20b5dbb83d3fd550ecf4524d4fca76bdc776157add3de887844ad4",
+  "creation": {
+    "receiver": "0x2542f40b041aD4DFdBcC79B1DE740BF453eaa842",
+    "datasetHash": "0xa17a76d436e793ea1eca4633b4da3c9162eadf9f2b56c32231c1820b5ba16877",
+    "termsHash": "0xb06e8a3769fccb779e403719f7ab8217fe3657c35ea49abdd0e833fc0c48080b",
+    "expiry": "1798696688"
+  },
+  "state": {
+    "receiver": "0x2542f40b041aD4DFdBcC79B1DE740BF453eaa842",
+    "datasetHash": "0xa17a76d436e793ea1eca4633b4da3c9162eadf9f2b56c32231c1820b5ba16877",
+    "termsHash": "0xb06e8a3769fccb779e403719f7ab8217fe3657c35ea49abdd0e833fc0c48080b",
+    "expiry": "1798696688",
+    "accepted": true,
+    "revoked": true
+  },
+  "records": [
+    {
+      "method": "createAgreement",
+      "event": "AgreementCreated",
+      "txHash": "0xea9f75a8c2fdc61b8d7e2f98c13d21f685d8c626ccd9416a126e8bc438850f47",
+      "actor": "0x5902F5a5F60cBA64E1336ae0afBcb8533c83Bf33",
+      "executionPath": "metamask-delegated-single",
+      "transactionDestination": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+      "blockNumber": 12401149,
+      "blockHash": "0xfde3b7767505c40993cd149d69ca7659b02851e787ef4ba97a14ba7a88557679",
+      "transactionIndex": 70,
+      "blockTimestamp": 1798092132,
+      "gasUsed": "642594",
+      "effectiveGasPriceWei": "1549270589",
+      "feeWei": "995551984867866",
+      "explorer": "https://sepolia.etherscan.io/tx/0xea9f75a8c2fdc61b8d7e2f98c13d21f685d8c626ccd9416a126e8bc438850f47"
+    },
+    {
+      "method": "acceptAgreement",
+      "event": "AgreementAccepted",
+      "txHash": "0x716cc18180eece2d1faf5c1b33f7363e09758967aaf66c982eaf2e6125ba3b53",
+      "actor": "0x2542f40b041aD4DFdBcC79B1DE740BF453eaa842",
+      "executionPath": "metamask-delegated-single",
+      "transactionDestination": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+      "blockNumber": 12401194,
+      "blockHash": "0xd4d368c926bfefb84254541345019244cafd0147f74b0642266ca658ce624b57",
+      "transactionIndex": 107,
+      "blockTimestamp": 1798092780,
+      "gasUsed": "314273",
+      "effectiveGasPriceWei": "1590705917",
+      "feeWei": "499915920653341",
+      "explorer": "https://sepolia.etherscan.io/tx/0x716cc18180eece2d1faf5c1b33f7363e09758967aaf66c982eaf2e6125ba3b53"
+    },
+    {
+      "method": "revokeAgreement",
+      "event": "AgreementRevoked",
+      "txHash": "0x61b267bf0ec23ec679ba33e1301a07641f65f935f725cfc36076667aba1a3559",
+      "actor": "0x5902F5a5F60cBA64E1336ae0afBcb8533c83Bf33",
+      "executionPath": "metamask-delegated-single",
+      "transactionDestination": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+      "blockNumber": 12401276,
+      "blockHash": "0xe4db7d65a35ae27c5d36b6251ad64bd97a23445263e56018031aae36443349a4",
+      "transactionIndex": 43,
+      "blockTimestamp": 1798093812,
+      "gasUsed": "211357",
+      "effectiveGasPriceWei": "1634223841",
+      "feeWei": "345404648362237",
+      "explorer": "https://sepolia.etherscan.io/tx/0x61b267bf0ec23ec679ba33e1301a07641f65f935f725cfc36076667aba1a3559"
+    }
+  ],
+  "observedAt": "2026-12-24T06:51:30.718Z",
+  "note": "RPC observations; independently inspect Etherscan. No evidence of actual reading or legal consent."
+}

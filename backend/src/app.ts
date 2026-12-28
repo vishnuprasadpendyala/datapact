@@ -34,14 +34,17 @@ export function createApp(options: Options = {}) {
   const roles = readRoles(3, options.roles);
   const now = options.now ?? (() => Math.floor(Date.now() / 1000));
   const codeHash = options.codeHash ?? process.env.CONTRACT_CODE_HASH ?? '';
-  const chain = options.chain ?? createChainReader(roles, options.rpcUrl ?? process.env.RPC_URL ?? '', codeHash);
+  const chain =
+    options.chain ??
+    createChainReader(roles, options.rpcUrl ?? process.env.RPC_URL ?? '', codeHash);
   const store = (() => {
     try {
       return openStore(
         options.storageDir ?? (process.env.STORAGE_DIR || 'storage/private'),
         options.fixtureDir ?? (process.env.FIXTURE_DIR || 'fixtures'),
         5,
-        options.datasetMode ?? (options.fixtureDir ? 'synthetic' : readDatasetMode(process.env.DATASET_MODE)),
+        options.datasetMode ??
+          (options.fixtureDir ? 'synthetic' : readDatasetMode(process.env.DATASET_MODE))
       );
     } catch (error) {
       chain.close();
@@ -51,7 +54,10 @@ export function createApp(options: Options = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.disable('etag');
-  app.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+  app.use((_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use(express.json({ limit: '16kb' }));
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
   const authentication = installAuthentication(app, { ...roles, now, origin: options.origin });
@@ -64,9 +70,13 @@ export function createApp(options: Options = {}) {
   app.post('/api/dataset-registration', (req, res) => {
     if (res.locals.wallet !== roles.sender) return res.sendStatus(403);
     const id = req.body?.id;
-    if (typeof id !== 'string' || !store.registrationOptions().some(d => d.id === id)) return res.sendStatus(400);
-    try { return res.status(200).json(store.register(id)); }
-    catch { return res.sendStatus(409); }
+    if (typeof id !== 'string' || !store.registrationOptions().some((d) => d.id === id))
+      return res.sendStatus(400);
+    try {
+      return res.status(200).json(store.register(id));
+    } catch {
+      return res.sendStatus(409);
+    }
   });
   installGovernance(app, store, roles, now);
   installAdmin(app, store, roles);
@@ -74,7 +84,10 @@ export function createApp(options: Options = {}) {
   installPermissionRoute(app, prepare, authentication.sessionValid);
   installDatasetViewer(app, store, prepare, authentication.sessionValid, now);
   app.use((_req, res) => res.sendStatus(404));
-  app.use((_err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => res.sendStatus(400));
+  app.use(
+    (_err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) =>
+      res.sendStatus(400)
+  );
   let closed = false;
   return {
     app,

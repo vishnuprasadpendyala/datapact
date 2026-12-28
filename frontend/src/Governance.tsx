@@ -4,13 +4,7 @@ import './dashboard.css';
 import { Link } from './navigation.js';
 import { RecordsEmpty } from './RecordsPanel.js';
 
-const fields = [
-  'purpose',
-  'minimisation',
-  'risks',
-  'safeguards',
-  'rationale',
-] as const;
+const fields = ['purpose', 'minimisation', 'risks', 'safeguards', 'rationale'] as const;
 
 type AssessmentField = (typeof fields)[number];
 type Decision = 'approved' | 'rejected' | 'withdrawn';
@@ -48,16 +42,16 @@ function AssessmentDetails({ value }: { value?: string | null }) {
     return <p>Assessment could not be displayed.</p>;
   }
 
-  const availableFields = fields.filter(
-    field => typeof assessment[field] === 'string',
-  );
+  const availableFields = fields.filter((field) => typeof assessment[field] === 'string');
   if (!availableFields.length) return <p>No assessment details available.</p>;
 
   return (
     <dl>
-      {availableFields.map(field => (
+      {availableFields.map((field) => (
         <div key={field}>
-          <dt><strong>{fieldLabels[field]}</strong></dt>
+          <dt>
+            <strong>{fieldLabels[field]}</strong>
+          </dt>
           <dd style={{ whiteSpace: 'pre-wrap' }}>{String(assessment[field])}</dd>
         </div>
       ))}
@@ -66,14 +60,15 @@ function AssessmentDetails({ value }: { value?: string | null }) {
 }
 
 function ActionError({ message }: { message: string }) {
-  return message ? (
-    <p role="alert">
-      {message}
-    </p>
-  ) : null;
+  return message ? <p role="alert">{message}</p> : null;
 }
 
-export function ApplicationForm({ datasets, api, refresh, run }: {
+export function ApplicationForm({
+  datasets,
+  api,
+  refresh,
+  run,
+}: {
   datasets: Dataset[];
   api: Api;
   refresh: () => Promise<void>;
@@ -85,11 +80,12 @@ export function ApplicationForm({ datasets, api, refresh, run }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const valid = datasets.some(d => d.id === dataset)
-    && !!purpose.trim()
-    && Number.isInteger(duration)
-    && duration >= 1
-    && duration <= 30;
+  const valid =
+    datasets.some((d) => d.id === dataset) &&
+    !!purpose.trim() &&
+    Number.isInteger(duration) &&
+    duration >= 1 &&
+    duration <= 30;
 
   const submit = run(async () => {
     if (busy || !valid) return;
@@ -102,9 +98,11 @@ export function ApplicationForm({ datasets, api, refresh, run }: {
       setPurpose('');
       await refresh();
     } catch (error) {
-      setError(saved
-        ? `Application submitted, but refresh failed: ${errorMessage(error)}`
-        : errorMessage(error));
+      setError(
+        saved
+          ? `Application submitted, but refresh failed: ${errorMessage(error)}`
+          : errorMessage(error)
+      );
     } finally {
       setBusy(false);
     }
@@ -114,14 +112,18 @@ export function ApplicationForm({ datasets, api, refresh, run }: {
     <section className="dp-apply" aria-busy={busy}>
       <h2>Request research access</h2>
       <p>
-        Describe the intended research purpose. Do not enter names, emails or personal
-        information. Duration starts at sender approval, not acceptance.
+        Describe the intended research purpose. Do not enter names, emails or personal information.
+        Duration starts at sender approval, not acceptance.
       </p>
       <label>
         Dataset{' '}
-        <select value={dataset} onChange={e => setDataset(e.target.value)} disabled={busy}>
+        <select value={dataset} onChange={(e) => setDataset(e.target.value)} disabled={busy}>
           <option value="">Choose a registered dataset</option>
-          {datasets.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}
+          {datasets.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.title}
+            </option>
+          ))}
         </select>
       </label>{' '}
       <label>
@@ -130,7 +132,7 @@ export function ApplicationForm({ datasets, api, refresh, run }: {
           value={purpose}
           maxLength={1000}
           placeholder="Intended research purpose"
-          onChange={e => setPurpose(e.target.value)}
+          onChange={(e) => setPurpose(e.target.value)}
           disabled={busy}
         />
       </label>{' '}
@@ -141,17 +143,25 @@ export function ApplicationForm({ datasets, api, refresh, run }: {
           min="1"
           max="30"
           value={duration}
-          onChange={e => setDuration(Number(e.target.value))}
+          onChange={(e) => setDuration(Number(e.target.value))}
           disabled={busy}
         />
       </label>{' '}
-      <button disabled={busy || !valid} onClick={submit}>Submit request</button>
+      <button disabled={busy || !valid} onClick={submit}>
+        Submit request
+      </button>
       <ActionError message={error} />
     </section>
   );
 }
 
-export function ReviewPanel({ application: a, api, refresh, run, onAgreementPage = false }: {
+export function ReviewPanel({
+  application: a,
+  api,
+  refresh,
+  run,
+  onAgreementPage = false,
+}: {
   application: Application;
   api: Api;
   refresh: () => Promise<void>;
@@ -164,58 +174,76 @@ export function ReviewPanel({ application: a, api, refresh, run, onAgreementPage
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const load = (page: number) => run(async () => {
-    if (busy) return;
-    setBusy(true);
-    setError('');
-    try {
-      const rows = await api<Review[]>(`applications/${a.id}/reviews?offset=${page}`);
-      setHistory(rows);
-      setOffset(page);
-    } catch (error) {
-      setError(errorMessage(error));
-    } finally {
-      setBusy(false);
-    }
-  });
+  const load = (page: number) =>
+    run(async () => {
+      if (busy) return;
+      setBusy(true);
+      setError('');
+      try {
+        const rows = await api<Review[]>(`applications/${a.id}/reviews?offset=${page}`);
+        setHistory(rows);
+        setOffset(page);
+      } catch (error) {
+        setError(errorMessage(error));
+      } finally {
+        setBusy(false);
+      }
+    });
 
-  const decisions: Decision[] = a.status === 'pending'
-    ? ['approved', 'rejected']
-    : a.status === 'approved' ? ['withdrawn'] : [];
-  const requiredFields: readonly AssessmentField[] = a.status === 'approved'
-    ? ['rationale']
-    : fields;
+  const decisions: Decision[] =
+    a.status === 'pending'
+      ? ['approved', 'rejected']
+      : a.status === 'approved'
+        ? ['withdrawn']
+        : [];
+  const requiredFields: readonly AssessmentField[] =
+    a.status === 'approved' ? ['rationale'] : fields;
 
-  const validAssessment = requiredFields.every(field => {
+  const validAssessment = requiredFields.every((field) => {
     const value = assessment[field] || '';
     return value.trim().length > 0 && value.length <= 400;
   });
 
-  const review = (decision: Decision) => run(async () => {
-    if (busy || !validAssessment || !decisions.includes(decision)) return;
-    setBusy(true);
-    setError('');
-    let saved = false;
-    try {
-      await api(`applications/${a.id}/review`, { decision, assessment });
-      saved = true;
-      setAssessment({});
-      setHistory(null);
-      setOffset(0);
-      await refresh();
-    } catch (error) {
-      setError(saved
-        ? `Review saved, but refresh failed: ${errorMessage(error)}`
-        : errorMessage(error));
-    } finally {
-      setBusy(false);
-    }
-  });
+  const review = (decision: Decision) =>
+    run(async () => {
+      if (busy || !validAssessment || !decisions.includes(decision)) return;
+      setBusy(true);
+      setError('');
+      let saved = false;
+      try {
+        await api(`applications/${a.id}/review`, { decision, assessment });
+        saved = true;
+        setAssessment({});
+        setHistory(null);
+        setOffset(0);
+        await refresh();
+      } catch (error) {
+        setError(
+          saved ? `Review saved, but refresh failed: ${errorMessage(error)}` : errorMessage(error)
+        );
+      } finally {
+        setBusy(false);
+      }
+    });
 
   return (
     <section aria-busy={busy}>
-      {a.status === 'withdrawn' && <p role="status">Institutional access is blocked. {onAgreementPage ? 'Check the blockchain agreement below and revoke if needed.' : <>Open <Link to="/dashboard/agreements">Agreements</Link> to verify the on-chain state and revoke if needed.</>}</p>}
-      <button disabled={busy} onClick={load(0)}>Review history</button>
+      {a.status === 'withdrawn' && (
+        <p role="status">
+          Institutional access is blocked.{' '}
+          {onAgreementPage ? (
+            'Check the blockchain agreement below and revoke if needed.'
+          ) : (
+            <>
+              Open <Link to="/dashboard/agreements">Agreements</Link> to verify the on-chain state
+              and revoke if needed.
+            </>
+          )}
+        </p>
+      )}
+      <button disabled={busy} onClick={load(0)}>
+        Review history
+      </button>
       {history !== null && (
         <section>
           <h4>Review history</h4>
@@ -228,7 +256,9 @@ export function ReviewPanel({ application: a, api, refresh, run, onAgreementPage
           {history.length === 0 && <p>No reviews on this page.</p>}
           {history.map((r, index) => (
             <div key={offset + index} style={{ borderTop: '1px solid var(--line)', marginTop: 12 }}>
-              <p><strong>{r.decision}</strong> | {new Date(r.reviewed_at * 1000).toISOString()}</p>
+              <p>
+                <strong>{r.decision}</strong> | {new Date(r.reviewed_at * 1000).toISOString()}
+              </p>
               <AssessmentDetails value={r.assessment} />
             </div>
           ))}
@@ -239,19 +269,19 @@ export function ReviewPanel({ application: a, api, refresh, run, onAgreementPage
           <div>
             <h4>{a.status === 'approved' ? 'Withdrawal rationale' : 'Privacy assessment'}</h4>
             <p>Assess the requested access. Do not enter personal information.</p>
-            {requiredFields.map(field => (
+            {requiredFields.map((field) => (
               <label key={field} style={{ display: 'block' }}>
                 {fieldLabels[field]}{' '}
                 <textarea
                   value={assessment[field] || ''}
                   maxLength={400}
-                  onChange={e => setAssessment(old => ({ ...old, [field]: e.target.value }))}
+                  onChange={(e) => setAssessment((old) => ({ ...old, [field]: e.target.value }))}
                   disabled={busy}
                 />
               </label>
             ))}
           </div>
-          {decisions.map(decision => (
+          {decisions.map((decision) => (
             <button
               key={decision}
               disabled={busy || !validAssessment}
@@ -271,14 +301,24 @@ export function ReviewPanel({ application: a, api, refresh, run, onAgreementPage
 const statuses = ['pending', 'approved', 'rejected', 'withdrawn'] as const;
 type StatusFilter = 'all' | Application['status'];
 const statusLabels: Record<StatusFilter, string> = {
-  all: 'All', pending: 'Pending', approved: 'Approved',
-  rejected: 'Rejected', withdrawn: 'Withdrawn',
+  all: 'All',
+  pending: 'Pending',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  withdrawn: 'Withdrawn',
 };
 const termLabels: Record<string, string> = {
-  id: 'Agreement ID', dataset: 'Dataset', version: 'Dataset version',
-  datasetHash: 'Dataset SHA-256', receiver: 'Receiver wallet',
-  chainId: 'Chain ID', contract: 'Registry address', expiry: 'Expiry (Unix seconds / UTC)',
-  purpose: 'Research purpose', conditions: 'Access conditions', commitmentVersion: 'Commitment version',
+  id: 'Agreement ID',
+  dataset: 'Dataset',
+  version: 'Dataset version',
+  datasetHash: 'Dataset SHA-256',
+  receiver: 'Receiver wallet',
+  chainId: 'Chain ID',
+  contract: 'Registry address',
+  expiry: 'Expiry (Unix seconds / UTC)',
+  purpose: 'Research purpose',
+  conditions: 'Access conditions',
+  commitmentVersion: 'Commitment version',
 };
 
 /** A readable view of the stored terms; the original fingerprinted string is untouched. */
@@ -290,26 +330,40 @@ function AgreementTerms({ value }: { value?: string | null }) {
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
       terms = parsed as Record<string, unknown>;
     }
-  } catch { /* The exact stored value remains available for inspection. */ }
+  } catch {
+    /* The exact stored value remains available for inspection. */
+  }
 
   return (
     <section className="dp-terms">
       <h3>Agreement terms</h3>
       {terms ? (
         <dl className="dp-term-grid">
-          {Object.entries(terms).filter(([key]) => key !== 'salt').map(([key, entry]) => {
-            const date = key === 'expiry' && typeof entry === 'number'
-              ? new Date(entry * 1000) : null;
-            const display = key === 'commitmentVersion' && entry === 2 ? '2 (salted terms)' : typeof entry === 'string' ? entry : JSON.stringify(entry);
-            return (
-              <div key={key}>
-                <dt>{Object.hasOwn(termLabels, key) ? termLabels[key] : key}</dt>
-                <dd>{display}{date && Number.isFinite(date.getTime()) ? ` (${date.toISOString()})` : ''}</dd>
-              </div>
-            );
-          })}
+          {Object.entries(terms)
+            .filter(([key]) => key !== 'salt')
+            .map(([key, entry]) => {
+              const date =
+                key === 'expiry' && typeof entry === 'number' ? new Date(entry * 1000) : null;
+              const display =
+                key === 'commitmentVersion' && entry === 2
+                  ? '2 (salted terms)'
+                  : typeof entry === 'string'
+                    ? entry
+                    : JSON.stringify(entry);
+              return (
+                <div key={key}>
+                  <dt>{Object.hasOwn(termLabels, key) ? termLabels[key] : key}</dt>
+                  <dd>
+                    {display}
+                    {date && Number.isFinite(date.getTime()) ? ` (${date.toISOString()})` : ''}
+                  </dd>
+                </div>
+              );
+            })}
         </dl>
-      ) : <p role="alert">Terms could not be formatted. Inspect the exact stored terms below.</p>}
+      ) : (
+        <p role="alert">Terms could not be formatted. Inspect the exact stored terms below.</p>
+      )}
       <details>
         <summary>Confidential exact terms (JSON, including verification salt if present)</summary>
         <p>Do not publish the exact terms or salt. Share only with authorised verifiers.</p>
@@ -319,7 +373,17 @@ function AgreementTerms({ value }: { value?: string | null }) {
   );
 }
 
-export function ApplicationList({ applications, session, api, refresh, run, children, listMode = 'all', datasetTitles = {}, showEmpty = true }: {
+export function ApplicationList({
+  applications,
+  session,
+  api,
+  refresh,
+  run,
+  children,
+  listMode = 'all',
+  datasetTitles = {},
+  showEmpty = true,
+}: {
   applications: Application[];
   session: Session;
   api: Api;
@@ -332,38 +396,87 @@ export function ApplicationList({ applications, session, api, refresh, run, chil
 }) {
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const filters: StatusFilter[] = listMode === 'agreements' ? ['all', 'approved', 'withdrawn'] : listMode === 'pending' ? ['all'] : ['all', ...statuses];
+  const filters: StatusFilter[] =
+    listMode === 'agreements'
+      ? ['all', 'approved', 'withdrawn']
+      : listMode === 'pending'
+        ? ['all']
+        : ['all', ...statuses];
   const visible = (a: Application) => filter === 'all' || a.status === filter;
-  const count = (status: StatusFilter) => status === 'all'
-    ? applications.length : applications.filter(a => a.status === status).length;
+  const count = (status: StatusFilter) =>
+    status === 'all' ? applications.length : applications.filter((a) => a.status === status).length;
 
   return (
-    <section className="dp-applications" aria-label={listMode === 'agreements' ? 'Agreements' : listMode === 'pending' ? 'Pending privacy reviews' : 'Access applications'}>
-      {listMode === 'pending' ? <p className="records-queue-count muted">{applications.length} pending request{applications.length === 1 ? '' : 's'} on this page</p> : <>
-        <div className="dp-filters" role="group" aria-label="Filter applications on this page">
-          {filters.map(status => (
-            <button key={status} type="button" aria-pressed={filter === status}
-              onClick={() => setFilter(status)}>
-              {statusLabels[status]} ({count(status)})
-            </button>
-          ))}
-        </div>
-        <p className="dp-muted records-filter-note">Filters and counts apply to the current page.</p>
-      </>}
-      {showEmpty && !applications.some(visible) && <RecordsEmpty
-        title={listMode === 'pending' ? 'No pending reviews on this page' : listMode === 'agreements' ? 'No matching agreements on this page' : 'No matching applications on this page'}
-        description={filter !== 'all' ? 'Try another status filter or page.' : listMode === 'pending' ? 'Access requests awaiting assessment appear here.' : listMode === 'agreements' ? 'Approved and withdrawn applications appear here.' : 'Submitted access requests appear here.'} />}
-      {applications.map(a => {
+    <section
+      className="dp-applications"
+      aria-label={
+        listMode === 'agreements'
+          ? 'Agreements'
+          : listMode === 'pending'
+            ? 'Pending privacy reviews'
+            : 'Access applications'
+      }
+    >
+      {listMode === 'pending' ? (
+        <p className="records-queue-count muted">
+          {applications.length} pending request{applications.length === 1 ? '' : 's'} on this page
+        </p>
+      ) : (
+        <>
+          <div className="dp-filters" role="group" aria-label="Filter applications on this page">
+            {filters.map((status) => (
+              <button
+                key={status}
+                type="button"
+                aria-pressed={filter === status}
+                onClick={() => setFilter(status)}
+              >
+                {statusLabels[status]} ({count(status)})
+              </button>
+            ))}
+          </div>
+          <p className="dp-muted records-filter-note">
+            Filters and counts apply to the current page.
+          </p>
+        </>
+      )}
+      {showEmpty && !applications.some(visible) && (
+        <RecordsEmpty
+          title={
+            listMode === 'pending'
+              ? 'No pending reviews on this page'
+              : listMode === 'agreements'
+                ? 'No matching agreements on this page'
+                : 'No matching applications on this page'
+          }
+          description={
+            filter !== 'all'
+              ? 'Try another status filter or page.'
+              : listMode === 'pending'
+                ? 'Access requests awaiting assessment appear here.'
+                : listMode === 'agreements'
+                  ? 'Approved and withdrawn applications appear here.'
+                  : 'Submitted access requests appear here.'
+          }
+        />
+      )}
+      {applications.map((a) => {
         const expanded = expandedId === a.id;
         return (
           <article key={a.id} className="dp-card" hidden={!visible(a)}>
-            <button type="button" className="dp-card-heading" aria-expanded={expanded}
+            <button
+              type="button"
+              className="dp-card-heading"
+              aria-expanded={expanded}
               aria-controls={`details-${a.id}`}
-              onClick={() => setExpandedId(expanded ? null : a.id)}>
+              onClick={() => setExpandedId(expanded ? null : a.id)}
+            >
               <span className="dp-card-description">
                 <strong className="dp-dataset">{datasetTitles[a.dataset] ?? a.dataset}</strong>
                 <span className="dp-purpose">{a.purpose}</span>
-                <span className="dp-muted">{a.duration} day(s) from approval | ID: {a.id.slice(0, 10)}…{a.id.slice(-6)}</span>
+                <span className="dp-muted">
+                  {a.duration} day(s) from approval | ID: {a.id.slice(0, 10)}…{a.id.slice(-6)}
+                </span>
               </span>
               <span className={`dp-status dp-status-${a.status}`}>{statusLabels[a.status]}</span>
               <span aria-hidden="true">{expanded ? '−' : '+'}</span>
@@ -378,7 +491,13 @@ export function ApplicationList({ applications, session, api, refresh, run, chil
                       <AssessmentDetails value={a.assessment} />
                     </details>
                   )}
-                  <ReviewPanel onAgreementPage={listMode === 'agreements'} application={a} api={api} refresh={refresh} run={run} />
+                  <ReviewPanel
+                    onAgreementPage={listMode === 'agreements'}
+                    application={a}
+                    api={api}
+                    refresh={refresh}
+                    run={run}
+                  />
                 </>
               )}
               <AgreementTerms value={a.terms} />

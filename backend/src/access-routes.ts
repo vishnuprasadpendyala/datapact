@@ -18,7 +18,9 @@ export function installPermissionRoute(app: Express, prepare: Permission, valid:
       authorise(() => valid(req, wallet));
       res.json({ permitted: true });
     } catch (error) {
-      res.sendStatus(!valid(req, wallet) ? 401 : error instanceof VerificationUnavailable ? 503 : 403);
+      res.sendStatus(
+        !valid(req, wallet) ? 401 : error instanceof VerificationUnavailable ? 503 : 403
+      );
     }
   });
 }

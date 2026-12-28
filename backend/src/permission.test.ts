@@ -38,24 +38,47 @@ describe('PBI-04 effective permission', () => {
     store = openStore(dir, resolve('fixtures'), 4);
     const dataset = store.register('energy');
     const terms = JSON.stringify({
-      id, dataset: 'energy', version: dataset.version, datasetHash: dataset.digest,
-      receiver: roles.receiver, chainId: roles.chainId, contract: roles.contract,
-      expiry, purpose,
+      id,
+      dataset: 'energy',
+      version: dataset.version,
+      datasetHash: dataset.digest,
+      receiver: roles.receiver,
+      chainId: roles.chainId,
+      contract: roles.contract,
+      expiry,
+      purpose,
       conditions: 'Read-only research access; no redistribution; future access may be withdrawn.',
     });
     const binding = JSON.stringify({
-      id, datasetHash: dataset.digest, termsHash: hash(terms), expiry,
-      receiver: roles.receiver, chainId: roles.chainId, contract: roles.contract,
+      id,
+      datasetHash: dataset.digest,
+      termsHash: hash(terms),
+      expiry,
+      receiver: roles.receiver,
+      chainId: roles.chainId,
+      contract: roles.contract,
     });
-    store.db.prepare('INSERT INTO applications VALUES(?,?,?,?,?,?,?,?,?)')
+    store.db
+      .prepare('INSERT INTO applications VALUES(?,?,?,?,?,?,?,?,?)')
       .run(id, 'energy', roles.receiver, purpose, 1, 'approved', '{}', terms, binding);
     state = {
-      receiver: roles.receiver, datasetHash: dataset.digest, termsHash: hash(terms),
-      expiry: BigInt(expiry), accepted: true, revoked: false, blockTimestamp: BigInt(initialTime),
+      receiver: roles.receiver,
+      datasetHash: dataset.digest,
+      termsHash: hash(terms),
+      expiry: BigInt(expiry),
+      accepted: true,
+      revoked: false,
+      blockTimestamp: BigInt(initialTime),
     };
     time = initialTime;
     reads = 0;
-    chain = { async readAgreement() { reads++; return { ...state }; }, close() { } };
+    chain = {
+      async readAgreement() {
+        reads++;
+        return { ...state };
+      },
+      close() {},
+    };
     prepare = createPermissionService(store, roles, chain, () => time, 100);
   });
 
@@ -86,9 +109,13 @@ describe('PBI-04 effective permission', () => {
   test('denies unaccepted, revoked, mismatched and expired on-chain agreements', async () => {
     const original = { ...state };
     for (const change of [
-      { accepted: false }, { revoked: true }, { receiver: sender.address },
-      { datasetHash: hash('other dataset') }, { termsHash: hash('other terms') },
-      { expiry: BigInt(expiry + 1) }, { blockTimestamp: BigInt(expiry) },
+      { accepted: false },
+      { revoked: true },
+      { receiver: sender.address },
+      { datasetHash: hash('other dataset') },
+      { termsHash: hash('other terms') },
+      { expiry: BigInt(expiry + 1) },
+      { blockTimestamp: BigInt(expiry) },
     ]) {
       state = { ...original, ...change };
       const authorise = await prepare(id, receiver.address);
@@ -103,7 +130,9 @@ describe('PBI-04 effective permission', () => {
     const original = store.application(id)!;
     store.db.prepare('UPDATE applications SET terms=? WHERE id=?').run(original.terms + ' ', id);
     await expect(prepare(id, receiver.address)).rejects.toThrow();
-    store.db.prepare('UPDATE applications SET terms=?,binding=? WHERE id=?').run(original.terms, '{}', id);
+    store.db
+      .prepare('UPDATE applications SET terms=?,binding=? WHERE id=?')
+      .run(original.terms, '{}', id);
     await expect(prepare(id, receiver.address)).rejects.toThrow();
     expect(reads).toBe(0);
   });
@@ -129,23 +158,40 @@ describe('PBI-04 effective permission', () => {
   });
 
   test('fails closed on RPC errors and deadline expiry', async () => {
-    chain.readAgreement = async () => { throw Error('RPC unavailable'); };
+    chain.readAgreement = async () => {
+      throw Error('RPC unavailable');
+    };
     await expect(prepare(id, receiver.address)).rejects.toThrow();
-    chain.readAgreement = async () => new Promise<AgreementState>(() => { });
-    await expect(prepare(id, receiver.address)).rejects.toThrow('Blockchain verification unavailable');
+    chain.readAgreement = async () => new Promise<AgreementState>(() => {});
+    await expect(prepare(id, receiver.address)).rejects.toThrow(
+      'Blockchain verification unavailable'
+    );
   });
 
   test('permission endpoint requires authentication and exposes only the decision', async () => {
-    const instance = createApp({ storageDir: dir, fixtureDir: resolve('fixtures'), roles, chain, now: () => time });
+    const instance = createApp({
+      storageDir: dir,
+      fixtureDir: resolve('fixtures'),
+      roles,
+      chain,
+      now: () => time,
+    });
     try {
       const api = request(instance.app);
       const url = `/api/permission/${id}`;
       await api.get(url).expect(401);
       const login = async (wallet: typeof receiver) => {
-        const challenge = await api.post('/api/challenge').send({ wallet: wallet.address }).expect(200);
-        const session = await api.post('/api/login').send({
-          nonce: challenge.body.nonce, signature: await wallet.signMessage(challenge.body.message),
-        }).expect(200);
+        const challenge = await api
+          .post('/api/challenge')
+          .send({ wallet: wallet.address })
+          .expect(200);
+        const session = await api
+          .post('/api/login')
+          .send({
+            nonce: challenge.body.nonce,
+            signature: await wallet.signMessage(challenge.body.message),
+          })
+          .expect(200);
         return `Bearer ${session.body.token}`;
       };
       const senderAuth = await login(sender);
@@ -154,13 +200,19 @@ describe('PBI-04 effective permission', () => {
       const allowed = await api.get(url).set('Authorization', receiverAuth).expect(200);
       expect(allowed.body).toEqual({ permitted: true });
       expect(allowed.headers['cache-control']).toBe('no-store');
-      chain.readAgreement = async () => { throw Error('private RPC details not for response'); };
+      chain.readAgreement = async () => {
+        throw Error('private RPC details not for response');
+      };
       const unavailable = await api.get(url).set('Authorization', receiverAuth).expect(503);
       expect(unavailable.text).not.toContain('private RPC');
-      chain.readAgreement = async () => { throw new AgreementAbsentError(); };
+      chain.readAgreement = async () => {
+        throw new AgreementAbsentError();
+      };
       await api.get(url).set('Authorization', receiverAuth).expect(403);
       store.db.prepare("UPDATE applications SET status='withdrawn' WHERE id=?").run(id);
       await api.get(url).set('Authorization', receiverAuth).expect(403);
-    } finally { instance.close(); }
+    } finally {
+      instance.close();
+    }
   });
 });

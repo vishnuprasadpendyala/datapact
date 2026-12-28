@@ -1,4 +1,3 @@
-
 import { beforeEach, afterEach, describe, expect, test } from 'vitest';
 import { Wallet } from 'ethers';
 import request from 'supertest';
@@ -27,8 +26,8 @@ describe('PBI-02 authentication and catalogue security', () => {
       roles: {
         sender: sender.address,
         receiver: receiver.address,
-        chainId: 31337
-      }
+        chainId: 31337,
+      },
     });
   });
 
@@ -43,23 +42,19 @@ describe('PBI-02 authentication and catalogue security', () => {
       .send({ wallet: wallet.address })
       .expect(200);
 
-    const signature = await wallet.signMessage(
-      challenge.body.message
-    );
+    const signature = await wallet.signMessage(challenge.body.message);
 
     return request(instance.app)
       .post('/api/login')
       .send({
         nonce: challenge.body.nonce,
-        signature
+        signature,
       })
       .expect(200);
   }
 
   test('unauthenticated catalogue access is denied', async () => {
-    await request(instance.app)
-      .get('/api/datasets')
-      .expect(401);
+    await request(instance.app).get('/api/datasets').expect(401);
   });
 
   test('sender can authenticate and register datasets', async () => {
@@ -113,20 +108,12 @@ describe('PBI-02 authentication and catalogue security', () => {
 
     const payload = {
       nonce: challenge.body.nonce,
-      signature: await receiver.signMessage(
-        challenge.body.message
-      )
+      signature: await receiver.signMessage(challenge.body.message),
     };
 
-    await request(instance.app)
-      .post('/api/login')
-      .send(payload)
-      .expect(200);
+    await request(instance.app).post('/api/login').send(payload).expect(200);
 
-    await request(instance.app)
-      .post('/api/login')
-      .send(payload)
-      .expect(403);
+    await request(instance.app).post('/api/login').send(payload).expect(403);
   });
 
   test('expired authentication challenge is rejected', async () => {
@@ -141,9 +128,7 @@ describe('PBI-02 authentication and catalogue security', () => {
       .post('/api/login')
       .send({
         nonce: challenge.body.nonce,
-        signature: await receiver.signMessage(
-          challenge.body.message
-        )
+        signature: await receiver.signMessage(challenge.body.message),
       })
       .expect(403);
   });
@@ -152,14 +137,8 @@ describe('PBI-02 authentication and catalogue security', () => {
     const session = await login(receiver);
     const auth = `Bearer ${session.body.token}`;
 
-    await request(instance.app)
-      .post('/api/logout')
-      .set('Authorization', auth)
-      .expect(204);
+    await request(instance.app).post('/api/logout').set('Authorization', auth).expect(204);
 
-    await request(instance.app)
-      .get('/api/datasets')
-      .set('Authorization', auth)
-      .expect(401);
+    await request(instance.app).get('/api/datasets').set('Authorization', auth).expect(401);
   });
 });
