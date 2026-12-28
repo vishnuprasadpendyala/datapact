@@ -12,17 +12,30 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('/node_modules/ethers/')) return 'wallet';
-        }
-      }
-    }
+        },
+      },
+    },
   },
   server: {
-    host: '127.0.0.1', port: 5173, strictPort: true,
+    host: '127.0.0.1',
+    port: 5173,
+    strictPort: true,
     fs: {
       strict: true,
       allow: [frontendRoot, workspaceModules],
-      deny: ['.env', '.env.*', '*.{crt,pem,key}', '**/.git/**', '**/backend/**', '**/blockchain/**', '**/storage/**', '**/*.csv', '**/*.sqlite*', '**/*.db']
+      deny: [
+        '.env',
+        '.env.*',
+        '*.{crt,pem,key}',
+        '**/.git/**',
+        '**/backend/**',
+        '**/blockchain/**',
+        '**/storage/**',
+        '**/*.csv',
+        '**/*.sqlite*',
+        '**/*.db',
+      ],
     },
-    proxy: { '/api': 'http://127.0.0.1:3001' }
-  }
+    proxy: { '/api': 'http://127.0.0.1:3001' },
+  },
 });

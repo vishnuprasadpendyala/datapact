@@ -32,7 +32,7 @@ export function buildAgreementCommitment(
   dataset: Pick<Dataset, 'version' | 'digest'>,
   roles: Pick<Roles, 'receiver' | 'chainId' | 'contract'>,
   expiry: number,
-  salt?: string,
+  salt?: string
 ): { terms: string; binding: Binding } {
   if (salt !== undefined && !/^0x[0-9a-f]{64}$/.test(salt)) throw Error('Invalid commitment salt');
   const terms = JSON.stringify({
@@ -67,7 +67,13 @@ export function readCommitmentSalt(terms: string): string | undefined {
   const value: unknown = JSON.parse(terms);
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Invalid terms');
   const record = value as Record<string, unknown>;
-  if (!Object.hasOwn(record, 'commitmentVersion') && !Object.hasOwn(record, 'salt')) return undefined;
-  if (record.commitmentVersion !== 2 || typeof record.salt !== 'string' || !/^0x[0-9a-f]{64}$/.test(record.salt)) throw Error('Invalid commitment salt');
+  if (!Object.hasOwn(record, 'commitmentVersion') && !Object.hasOwn(record, 'salt'))
+    return undefined;
+  if (
+    record.commitmentVersion !== 2 ||
+    typeof record.salt !== 'string' ||
+    !/^0x[0-9a-f]{64}$/.test(record.salt)
+  )
+    throw Error('Invalid commitment salt');
   return record.salt;
 }

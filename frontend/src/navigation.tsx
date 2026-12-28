@@ -18,12 +18,31 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   return <Navigation.Provider value={{ path, go }}>{children}</Navigation.Provider>;
 }
 export const useNavigation = () => useContext(Navigation);
-export function Link({ to, children, className, current }: { to: string; children: ReactNode; className?: string; current?: boolean }) {
+export function Link({
+  to,
+  children,
+  className,
+  current,
+}: {
+  to: string;
+  children: ReactNode;
+  className?: string;
+  current?: boolean;
+}) {
   const { path, go } = useNavigation();
-  return <a href={to} className={className} aria-current={(current ?? path === to) ? 'page' : undefined}
-    onClick={e => {
-      if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-        e.preventDefault(); go(to);
-      }
-    }}>{children}</a>;
+  return (
+    <a
+      href={to}
+      className={className}
+      aria-current={(current ?? path === to) ? 'page' : undefined}
+      onClick={(e) => {
+        if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+          e.preventDefault();
+          go(to);
+        }
+      }}
+    >
+      {children}
+    </a>
+  );
 }

@@ -6,13 +6,16 @@ function storage(initial: string | null = null) {
   if (initial !== null) values.set(THEME_KEY, initial);
   return {
     getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => { values.set(key, value); },
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
   };
 }
 
 describe('DataPact appearance preference', () => {
   it('uses the white light theme by default and ignores invalid values', () => {
-    for (const value of [null, 'unexpected', 'light', '']) expect(readTheme(() => storage(value))).toBe('light');
+    for (const value of [null, 'unexpected', 'light', ''])
+      expect(readTheme(() => storage(value))).toBe('light');
   });
   it('restores a saved dark selection', () => {
     expect(readTheme(() => storage('dark'))).toBe('dark');
@@ -27,7 +30,9 @@ describe('DataPact appearance preference', () => {
     expect(readTheme(() => s)).toBe('light');
   });
   it('works when browser storage is blocked', () => {
-    const blocked = () => { throw Error('Storage unavailable'); };
+    const blocked = () => {
+      throw Error('Storage unavailable');
+    };
     expect(readTheme(blocked)).toBe('light');
     expect(() => saveTheme('dark', blocked)).not.toThrow();
   });

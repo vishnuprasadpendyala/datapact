@@ -1,0 +1,200 @@
+﻿{
+  "observedAt": "2026-12-24T07:40:31.898Z",
+  "dataset": "energy",
+  "agreement": "0x2a6c964244a3eb7d2e0cf0a08d72d4cceb4716d99e515f0808aa7ab88116b3c4",
+  "offset": 0,
+  "requestedSamples": 20,
+  "recordedSamples": 20,
+  "successCount": 20,
+  "otherCount": 0,
+  "latencyMs": {
+    "min": 481.023,
+    "median": 558.302,
+    "p95": 883.671,
+    "max": 1123.394
+  },
+  "method": "Sequential localhost HTTP timing, including complete body read and any RPC work; nearest-rank percentiles; no warmup excluded.",
+  "note": "Only synthetic page fingerprints and counts retained. Successful requests also create release audit records. No actual rows or credentials printed.",
+  "samples": [
+    {
+      "sample": 1,
+      "status": 200,
+      "durationMs": 1123.394,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 2,
+      "status": 200,
+      "durationMs": 485.862,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 3,
+      "status": 200,
+      "durationMs": 481.023,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 4,
+      "status": 200,
+      "durationMs": 569.051,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 5,
+      "status": 200,
+      "durationMs": 571.967,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 6,
+      "status": 200,
+      "durationMs": 570.543,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 7,
+      "status": 200,
+      "durationMs": 569.363,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 8,
+      "status": 200,
+      "durationMs": 487.507,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 9,
+      "status": 200,
+      "durationMs": 587.591,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 10,
+      "status": 200,
+      "durationMs": 562.873,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 11,
+      "status": 200,
+      "durationMs": 504.157,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 12,
+      "status": 200,
+      "durationMs": 883.671,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 13,
+      "status": 200,
+      "durationMs": 482.289,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 14,
+      "status": 200,
+      "durationMs": 543.043,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 15,
+      "status": 200,
+      "durationMs": 507.275,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 16,
+      "status": 200,
+      "durationMs": 564.119,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 17,
+      "status": 200,
+      "durationMs": 556.417,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 18,
+      "status": 200,
+      "durationMs": 583.849,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 19,
+      "status": 200,
+      "durationMs": 500.828,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    },
+    {
+      "sample": 20,
+      "status": 200,
+      "durationMs": 558.302,
+      "noStore": true,
+      "rowCount": 20,
+      "correctPage": true,
+      "pageFingerprint": "0x506e87746e6dcfacae8b82604153426d220412b004bee9a8b55247ad66088938"
+    }
+  ]
+}

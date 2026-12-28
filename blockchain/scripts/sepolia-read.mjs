@@ -14,8 +14,8 @@ export const ABI = [
   'event AgreementRevoked(bytes32 indexed agreementId, address indexed sender)',
 ];
 
-export const sha256 = value => '0x' + createHash('sha256').update(value).digest('hex');
-export const isHash = value => typeof value === 'string' && /^0x[0-9a-f]{64}$/i.test(value);
+export const sha256 = (value) => '0x' + createHash('sha256').update(value).digest('hex');
+export const isHash = (value) => typeof value === 'string' && /^0x[0-9a-f]{64}$/i.test(value);
 export function checkedAddress(value) {
   const address = getAddress(value);
   if (address === ZeroAddress) throw Error('Zero address');
@@ -49,20 +49,40 @@ export async function inspectRegistry(provider, address, sender, receiver) {
   const registry = new Contract(address, ABI, provider);
   const overrides = { blockTag: block.number };
   const [code, actualSender, actualReceiver] = await Promise.all([
-    provider.getCode(address, block.number), registry.sender(overrides), registry.receiver(overrides),
+    provider.getCode(address, block.number),
+    registry.sender(overrides),
+    registry.receiver(overrides),
   ]);
-  if (!/^0x(?:[0-9a-f]{2})+$/i.test(code) || actualSender !== sender || actualReceiver !== receiver) {
+  if (
+    !/^0x(?:[0-9a-f]{2})+$/i.test(code) ||
+    actualSender !== sender ||
+    actualReceiver !== receiver
+  ) {
     throw Error('Registry code or roles differ');
   }
   if ((await provider.getBlock(block.number))?.hash !== block.hash) throw Error('Block changed');
-  return { registry, chainId: Number(SEPOLIA_CHAIN_ID), address, sender, receiver,
-    codeHash: sha256(code.toLowerCase()), blockNumber: block.number, blockHash: block.hash };
+  return {
+    registry,
+    chainId: Number(SEPOLIA_CHAIN_ID),
+    address,
+    sender,
+    receiver,
+    codeHash: sha256(code.toLowerCase()),
+    blockNumber: block.number,
+    blockHash: block.hash,
+  };
 }
 
 /** Return JSON-safe state of one public agreement, not an effective permission decision. */
 export async function readAgreement(registry, id, blockTag = 'latest') {
   if (!isHash(id)) throw Error('Invalid agreement identifier');
   const a = await registry.getAgreement(id, { blockTag });
-  return { receiver: a.receiver, datasetHash: a.datasetHash, termsHash: a.termsHash,
-    expiry: a.expiry.toString(), accepted: a.accepted, revoked: a.revoked };
+  return {
+    receiver: a.receiver,
+    datasetHash: a.datasetHash,
+    termsHash: a.termsHash,
+    expiry: a.expiry.toString(),
+    accepted: a.accepted,
+    revoked: a.revoked,
+  };
 }

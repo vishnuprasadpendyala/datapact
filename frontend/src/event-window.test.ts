@@ -10,8 +10,9 @@ describe('bounded lifecycle lookup', () => {
   it('locates an old agreement with logarithmic reads rather than scanning recent windows', async () => {
     let calls = 0;
     const latest = { number: 10_000_000, timestamp: 120_000_000 };
-    const start = await approvalStart(latest, 12_000_300, async number => {
-      calls++; return { number, timestamp: number * 12 };
+    const start = await approvalStart(latest, 12_000_300, async (number) => {
+      calls++;
+      return { number, timestamp: number * 12 };
     });
     expect(start).toBe(1_000_000);
     expect(calls).toBeLessThan(25);
@@ -28,7 +29,9 @@ describe('bounded lifecycle lookup', () => {
   it('rejects missing and malformed historical headers', async () => {
     const latest = { number: 10, timestamp: 1000 };
     await expect(approvalStart(latest, 800, async () => null)).rejects.toThrow();
-    await expect(approvalStart(latest, 800, async n => ({ number: n + 1, timestamp: 500 }))).rejects.toThrow();
+    await expect(
+      approvalStart(latest, 800, async (n) => ({ number: n + 1, timestamp: 500 }))
+    ).rejects.toThrow();
   });
   it('bounds earlier and later windows and rejects invalid block numbers', () => {
     expect(eventWindow(999, 3000, 'backward')).toEqual({ start: 0, end: 999 });
